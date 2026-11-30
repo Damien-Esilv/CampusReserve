@@ -1,20 +1,20 @@
-import "dotenv/config";
+import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import app from "../../src/app.js";
 import Loan from "../../src/models/loan.model.js";
 
-const hasMongo = Boolean(process.env.MONGO_URI);
 const RESERVATION_ID = new mongoose.Types.ObjectId().toString();
 const MANAGER_ID = new mongoose.Types.ObjectId().toString();
 
-describe.runIf(hasMongo)("Loans API (integration with MongoDB)", () => {
+let mongoServer;
+
+describe("Loans API (integration with in-memory MongoDB)", () => {
   beforeAll(async () => {
-    await mongoose.connect(process.env.MONGO_URI, {
-      dbName: "campusreserve_test"
-    });
-  });
+    mongoServer = await MongoMemoryServer.create();
+    await mongoose.connect(mongoServer.getUri());
+  }, 60000);
 
   beforeEach(async () => {
     await Loan.deleteMany({});
@@ -22,8 +22,10 @@ describe.runIf(hasMongo)("Loans API (integration with MongoDB)", () => {
 
   afterAll(async () => {
     if (mongoose.connection.readyState === 1) {
-      await Loan.deleteMany({});
       await mongoose.disconnect();
+    }
+    if (mongoServer) {
+      await mongoServer.stop();
     }
   });
 
