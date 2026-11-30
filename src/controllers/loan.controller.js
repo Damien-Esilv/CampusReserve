@@ -4,6 +4,7 @@ import {
   isValidCondition,
   isValidDateValue,
   isValidLoan,
+  isValidLoanTimeRange,
   isValidStatus
 } from "../utils/loanValidation.js";
 
@@ -124,15 +125,32 @@ export async function updateLoan(req, res, next) {
       return res.status(400).json({ error: "Invalid status" });
     }
 
-    const updatedLoan = await Loan.findByIdAndUpdate(id, updates, {
-      returnDocument: "after",
-      runValidators: true
-    });
-
-    if (!updatedLoan) {
+    const loan = await Loan.findById(id);
+    if (!loan) {
       return res.status(404).json({ error: "Loan not found" });
     }
 
+    const nextPickupTime = updates.pickupTime !== undefined ? updates.pickupTime : loan.pickupTime;
+    const nextReturnTime = updates.returnTime !== undefined ? updates.returnTime : loan.returnTime;
+    if (!isValidLoanTimeRange(nextPickupTime, nextReturnTime)) {
+      return res.status(400).json({ error: "returnTime cannot be earlier than pickupTime" });
+    }
+
+    const allowedFields = [
+      "reservationId",
+      "managerId",
+      "pickupTime",
+      "returnTime",
+      "condition",
+      "status"
+    ];
+    for (const field of allowedFields) {
+      if (updates[field] !== undefined) {
+        loan[field] = updates[field];
+      }
+    }
+
+    const updatedLoan = await loan.save();
     res.status(200).json(updatedLoan);
   } catch (err) {
     if (err.name === "ValidationError" || err.name === "CastError") {

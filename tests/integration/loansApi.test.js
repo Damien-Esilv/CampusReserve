@@ -108,4 +108,18 @@ describe("Loans API (integration with in-memory MongoDB)", () => {
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
   });
+
+  it("rejects updating a loan with returnTime earlier than stored pickupTime", async () => {
+    const createRes = await request(app).post("/api/loans").send({
+      reservationId: RESERVATION_ID,
+      pickupTime: "2026-11-15T10:00:00.000Z"
+    });
+    expect(createRes.status).toBe(201);
+
+    const updateRes = await request(app)
+      .put(`/api/loans/${createRes.body._id}`)
+      .send({ returnTime: "2026-11-15T09:00:00.000Z" });
+    expect(updateRes.status).toBe(400);
+    expect(updateRes.body).toHaveProperty("error");
+  });
 });

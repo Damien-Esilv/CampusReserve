@@ -112,12 +112,25 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
 
   // US-04: SCRUM-41
   it("PUT /api/loans/:id updates loan status", async () => {
-    Loan.findByIdAndUpdate.mockResolvedValue({
+    const mockLoan = {
       _id: VALID_ID,
       reservationId: RESERVATION_ID,
-      status: "returned",
-      condition: "intact"
-    });
+      pickupTime: "2026-11-15T10:00:00.000Z",
+      returnTime: null,
+      status: "checked_out",
+      condition: "intact",
+      save: vi.fn().mockImplementation(async function () {
+        return {
+          _id: this._id,
+          reservationId: this.reservationId,
+          pickupTime: this.pickupTime,
+          returnTime: this.returnTime,
+          status: this.status,
+          condition: this.condition
+        };
+      })
+    };
+    Loan.findById.mockResolvedValue(mockLoan);
 
     const res = await request(app)
       .put(`/api/loans/${VALID_ID}`)
@@ -125,6 +138,22 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("returned");
     expect(res.body.condition).toBe("intact");
+  });
+
+  it("PUT /api/loans/:id returns 400 when returnTime is earlier than pickupTime", async () => {
+    Loan.findById.mockResolvedValue({
+      _id: VALID_ID,
+      reservationId: RESERVATION_ID,
+      pickupTime: "2026-11-15T10:00:00.000Z",
+      returnTime: null,
+      save: vi.fn()
+    });
+
+    const res = await request(app)
+      .put(`/api/loans/${VALID_ID}`)
+      .send({ returnTime: "2026-11-15T09:00:00.000Z" });
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty("error");
   });
 
   // US-05: SCRUM-42
