@@ -34,6 +34,28 @@ const loanSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Mongoose middleware: auto-fill returnTime when marked returned and enforce time order
+loanSchema.pre("save", async function () {
+  if (this.status === "returned" && !this.returnTime) {
+    this.returnTime = new Date();
+  }
+
+  if (this.returnTime && this.pickupTime && this.returnTime < this.pickupTime) {
+    const err = new Error("returnTime cannot be earlier than pickupTime");
+    err.name = "ValidationError";
+    throw err;
+  }
+});
+
+// Mongoose query helpers
+loanSchema.query.byStatus = function (status) {
+  return this.where({ status });
+};
+
+loanSchema.query.active = function () {
+  return this.where({ status: { $in: ["checked_out", "overdue"] } });
+};
+
 const Loan = mongoose.model("Loan", loanSchema);
 
 export default Loan;

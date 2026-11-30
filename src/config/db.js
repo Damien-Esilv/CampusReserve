@@ -6,5 +6,5 @@ export async function connectDB() {
     throw new Error("MONGO_URI is not defined in environment variables");
   }
   await mongoose.connect(uri);
-  console.log("MongoDB connected");
+  console.log("Connected to MongoDB :", mongoose.connection.name);
 }

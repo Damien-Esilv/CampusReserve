@@ -1,0 +1,162 @@
+import mongoose from "mongoose";
+import Loan from "../models/loan.model.js";
+import {
+  isValidCondition,
+  isValidDateValue,
+  isValidLoan,
+  isValidStatus
+} from "../utils/loanValidation.js";
+
+// US-01 (SCRUM-37): List all equipment loans (optionally filtered by status)
+export async function listLoans(req, res, next) {
+  try {
+    const { status } = req.query ?? {};
+
+    if (status !== undefined) {
+      if (!isValidStatus(status)) {
+        return res.status(400).json({ error: "Invalid status filter" });
+      }
+      const filteredLoans = await Loan.find().byStatus(status).sort({ createdAt: -1 });
+      return res.status(200).json(filteredLoans);
+    }
+
+    const loans = await Loan.find().sort({ createdAt: -1 });
+    res.status(200).json(loans);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// US-02 (SCRUM-39): Retrieve a loan by ID
+export async function getLoanById(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Invalid loan ID" });
+    }
+
+    const loan = await Loan.findById(id);
+    if (!loan) {
+      return res.status(404).json({ error: "Loan not found" });
+    }
+
+    res.status(200).json(loan);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// US-03 (SCRUM-40): Register a new loan (Check-Out)
+export async function createLoan(req, res, next) {
+  try {
+    const body = req.body ?? {};
+    const { reservationId, managerId, pickupTime, returnTime, condition, status } = body;
+
+    if (!reservationId || !pickupTime) {
+      return res.status(400).json({
+        error: "Missing required fields: reservationId and pickupTime are required"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(reservationId)) {
+      return res.status(400).json({ error: "Invalid reservationId" });
+    }
+
+    if (managerId !== undefined && managerId !== null && !mongoose.isValidObjectId(managerId)) {
+      return res.status(400).json({ error: "Invalid managerId" });
+    }
+
+    if (!isValidLoan(body)) {
+      return res.status(400).json({ error: "Invalid loan payload" });
+    }
+
+    const newLoan = await Loan.create({
+      reservationId,
+      managerId: managerId ?? null,
+      pickupTime,
+      returnTime: returnTime ?? null,
+      condition: condition || "intact",
+      status: status || "checked_out"
+    });
+
+    res.status(201).json(newLoan);
+  } catch (err) {
+    if (err.name === "ValidationError" || err.name === "CastError") {
+      return res.status(400).json({ error: err.message });
+    }
+    next(err);
+  }
+}
+
+// US-04 (SCRUM-41): Update loan status (Return / Check-In)
+export async function updateLoan(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Invalid loan ID" });
+    }
+
+    const updates = req.body ?? {};
+    if (updates.reservationId !== undefined && !mongoose.isValidObjectId(updates.reservationId)) {
+      return res.status(400).json({ error: "Invalid reservationId" });
+    }
+    if (
+      updates.managerId !== undefined &&
+      updates.managerId !== null &&
+      !mongoose.isValidObjectId(updates.managerId)
+    ) {
+      return res.status(400).json({ error: "Invalid managerId" });
+    }
+    if (updates.pickupTime !== undefined && !isValidDateValue(updates.pickupTime)) {
+      return res.status(400).json({ error: "Invalid pickupTime" });
+    }
+    if (
+      updates.returnTime !== undefined &&
+      updates.returnTime !== null &&
+      !isValidDateValue(updates.returnTime)
+    ) {
+      return res.status(400).json({ error: "Invalid returnTime" });
+    }
+    if (updates.condition !== undefined && !isValidCondition(updates.condition)) {
+      return res.status(400).json({ error: "Invalid condition" });
+    }
+    if (updates.status !== undefined && !isValidStatus(updates.status)) {
+      return res.status(400).json({ error: "Invalid status" });
+    }
+
+    const updatedLoan = await Loan.findByIdAndUpdate(id, updates, {
+      returnDocument: "after",
+      runValidators: true
+    });
+
+    if (!updatedLoan) {
+      return res.status(404).json({ error: "Loan not found" });
+    }
+
+    res.status(200).json(updatedLoan);
+  } catch (err) {
+    if (err.name === "ValidationError" || err.name === "CastError") {
+      return res.status(400).json({ error: err.message });
+    }
+    next(err);
+  }
+}
+
+// US-05 (SCRUM-42): Delete a loan record
+export async function deleteLoan(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Invalid loan ID" });
+    }
+
+    const deletedLoan = await Loan.findByIdAndDelete(id);
+    if (!deletedLoan) {
+      return res.status(404).json({ error: "Loan not found" });
+    }
+
+    res.status(204).end();
+  } catch (err) {
+    next(err);
+  }
+}
