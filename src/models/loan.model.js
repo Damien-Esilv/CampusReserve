@@ -3,11 +3,13 @@ import mongoose from "mongoose";
 const loanSchema = new mongoose.Schema(
   {
     reservationId: {
-      type: Number,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Reservation",
       required: true
     },
     managerId: {
-      type: Number,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       default: null
     },
     pickupTime: {

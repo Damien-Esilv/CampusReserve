@@ -1,82 +1,123 @@
 import express from "express";
-import { initialLoans } from "../data/db.js";
+import mongoose from "mongoose";
+import Loan from "../models/loan.model.js";
 
 const router = express.Router();
 
-let currentLoans = [...initialLoans];
-
 // US-01 (SCRUM-37): List all equipment loans
 // GET /api/loans
-router.get("/", (req, res) => {
-  res.status(200).json(currentLoans);
+router.get("/", async (req, res, next) => {
+  try {
+    const loans = await Loan.find().sort({ createdAt: -1 });
+    res.status(200).json(loans);
+  } catch (err) {
+    next(err);
+  }
 });
 
 // US-02 (SCRUM-39): Retrieve a loan by ID
 // GET /api/loans/:id
-router.get("/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const loan = currentLoans.find((l) => l.id === id);
+router.get("/:id", async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Invalid loan ID" });
+    }
 
-  if (!loan) {
-    return res.status(404).json({ error: "Loan not found" });
+    const loan = await Loan.findById(id);
+    if (!loan) {
+      return res.status(404).json({ error: "Loan not found" });
+    }
+
+    res.status(200).json(loan);
+  } catch (err) {
+    next(err);
   }
-
-  res.status(200).json(loan);
 });
 
 // US-03 (SCRUM-40): Register a new loan (Check-Out)
 // POST /api/loans
-router.post("/", (req, res) => {
-  const { reservationId, managerId, pickupTime, returnTime, condition, status } = req.body;
+router.post("/", async (req, res, next) => {
+  try {
+    const { reservationId, managerId, pickupTime, returnTime, condition, status } = req.body ?? {};
 
-  if (!reservationId || !pickupTime) {
-    return res.status(400).json({
-      error: "Missing required fields: reservationId and pickupTime are required"
+    if (!reservationId || !pickupTime) {
+      return res.status(400).json({
+        error: "Missing required fields: reservationId and pickupTime are required"
+      });
+    }
+
+    if (!mongoose.isValidObjectId(reservationId)) {
+      return res.status(400).json({ error: "Invalid reservationId" });
+    }
+
+    if (managerId !== undefined && managerId !== null && !mongoose.isValidObjectId(managerId)) {
+      return res.status(400).json({ error: "Invalid managerId" });
+    }
+
+    const newLoan = await Loan.create({
+      reservationId,
+      managerId: managerId ?? null,
+      pickupTime,
+      returnTime: returnTime ?? null,
+      condition: condition || "intact",
+      status: status || "checked_out"
     });
+
+    res.status(201).json(newLoan);
+  } catch (err) {
+    if (err.name === "ValidationError" || err.name === "CastError") {
+      return res.status(400).json({ error: err.message });
+    }
+    next(err);
   }
-
-  const nextId = currentLoans.length > 0 ? Math.max(...currentLoans.map((l) => l.id)) + 1 : 1;
-  const newLoan = {
-    id: nextId,
-    reservationId: Number(reservationId),
-    managerId: managerId ? Number(managerId) : null,
-    pickupTime,
-    returnTime: returnTime || null,
-    condition: condition || "intact",
-    status: status || "checked_out"
-  };
-
-  currentLoans.push(newLoan);
-  res.status(201).json(newLoan);
 });
 
 // US-04 (SCRUM-41): Update loan status (Return / Check-In)
 // PUT /api/loans/:id
-router.put("/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const index = currentLoans.findIndex((l) => l.id === id);
+router.put("/:id", async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Invalid loan ID" });
+    }
 
-  if (index === -1) {
-    return res.status(404).json({ error: "Loan not found" });
+    const updatedLoan = await Loan.findByIdAndUpdate(id, req.body, {
+      returnDocument: "after",
+      runValidators: true
+    });
+
+    if (!updatedLoan) {
+      return res.status(404).json({ error: "Loan not found" });
+    }
+
+    res.status(200).json(updatedLoan);
+  } catch (err) {
+    if (err.name === "ValidationError" || err.name === "CastError") {
+      return res.status(400).json({ error: err.message });
+    }
+    next(err);
   }
-
-  currentLoans[index] = { ...currentLoans[index], ...req.body, id };
-  res.status(200).json(currentLoans[index]);
 });
 
 // US-05 (SCRUM-42): Delete a loan record
 // DELETE /api/loans/:id
-router.delete("/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const countBefore = currentLoans.length;
+router.delete("/:id", async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ error: "Invalid loan ID" });
+    }
 
-  currentLoans = currentLoans.filter((l) => l.id !== id);
+    const deletedLoan = await Loan.findByIdAndDelete(id);
+    if (!deletedLoan) {
+      return res.status(404).json({ error: "Loan not found" });
+    }
 
-  if (currentLoans.length === countBefore) {
-    return res.status(404).json({ error: "Loan not found" });
+    res.status(204).end();
+  } catch (err) {
+    next(err);
   }
-
-  res.status(204).end();
 });
 
 export default router;
