@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
 
+async function fetchUsers() {
+  const res = await fetch("/api/users");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 export default function useUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -9,9 +15,7 @@ export default function useUsers() {
     try {
       setError("");
       setLoading(true);
-      const res = await fetch("/api/users");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await fetchUsers();
       setUsers(data);
     } catch (e) {
       setError(e.message);
@@ -67,7 +71,29 @@ export default function useUsers() {
   }
 
   useEffect(() => {
-    loadUsers();
+    let cancelled = false;
+
+    fetchUsers()
+      .then((data) => {
+        if (!cancelled) {
+          setUsers(data);
+          setError("");
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setError(e.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return {
