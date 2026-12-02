@@ -29,7 +29,7 @@ jobs:
 
       - name: Backend syntax check
         working-directory: backend
-        run: node --check src/app.js && node --check src/server.js && node --check src/routes/loans.routes.js && node --check src/routes/resources.routes.js
+        run: node --check src/app.js && node --check src/server.js && node --check src/routes/users.routes.js && node --check src/routes/resources.routes.js && node --check src/routes/reservations.routes.js && node --check src/routes/loans.routes.js
 
       - name: Run backend tests
         working-directory: backend
