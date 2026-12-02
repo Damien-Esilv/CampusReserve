@@ -1,31 +1,40 @@
-# CampusReserve - REST APIs (Lab 6)
+# CampusReserve - MERN Application (Lab 6–8)
 
-## 1. Démarrage
+## 1. Structure du projet
+- `backend/` : API REST Express + MongoDB Atlas (Mongoose)
+- `frontend/` : Application React + Vite (port `5173`, proxy `/api` → `http://localhost:3000`)
+
+## 2. Démarrage (2 terminaux)
+
+### Terminal 1 — Backend
 ```bash
+cd backend
 npm install
-npm run dev     # Mode développement (redémarrage auto lors des modifications)
-npm start       # Mode normal (http://localhost:3000)
-npm test        # Lance les tests
+npm run dev     # ou npm start (http://localhost:3000)
 ```
 
-## 2. Répartition des entités (1 par membre)
-- **Users** : `src/routes/users.routes.js` & `tests/users.test.js`
-- **Resources** : `src/routes/resources.routes.js` & `tests/resources.test.js`
-- **Reservations** : `src/routes/reservations.routes.js` & `tests/reservations.test.js`
-- **Loans** : `src/routes/loans.routes.js` & `tests/loans.test.js`
+### Terminal 2 — Frontend
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:5173
+```
 
-Données partagées en mémoire dans `src/data/db.js`.
+## 3. Tests backend
+```bash
+cd backend
+npm test
+```
 
-## 3. Les 5 routes CRUD à implémenter par chacun
-- `GET /api/<entity>` (liste tout)
-- `GET /api/<entity>/:id` (détail)
-- `POST /api/<entity>` (créer)
-- `PUT /api/<entity>/:id` (modifier)
-- `DELETE /api/<entity>/:id` (supprimer)
+## 4. Répartition des entités (1 par membre)
+- **Users** (`/api/users`) : `hooks/useUsers.js`, `components/UserRow.jsx`, `components/UserForm.jsx`, `pages/UsersPage.jsx`
+- **Resources** (`/api/resources`) : `hooks/useResources.js`, `components/ResourceRow.jsx`, `components/ResourceForm.jsx`, `pages/ResourcesPage.jsx`
+- **Reservations** (`/api/reservations`) : `hooks/useReservations.js`, `components/ReservationRow.jsx`, `components/ReservationForm.jsx`, `pages/ReservationsPage.jsx`
+- **Loans** (`/api/loans`) : `hooks/useLoans.js`, `components/LoanRow.jsx`, `components/LoanForm.jsx`, `pages/LoansPage.jsx`
 
-## 4. Git workflow
-1. `git checkout -b feature/<votre-entite>`
-2. Coder son CRUD et ses tests
-3. `npm test`
+## 5. Git workflow
+1. `git checkout -b feature/frontend-<votre-entite>`
+2. Implémenter votre hook, vos composants (avec `PropTypes`) et votre page
+3. Vérifier `npm run build` et `npm run lint` dans `frontend/`
 4. `git commit` & `git push`
-5. Ouvrir une Pull Request
+5. Ouvrir une Pull Request vers `main`

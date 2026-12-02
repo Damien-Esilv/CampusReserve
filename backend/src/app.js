@@ -8,6 +8,12 @@ const app = express();
 
 app.use(express.json());
 
+// Simple root + health endpoints (Lab 8)
+app.get("/api", (_req, res) => {
+  res.json({ ok: true, message: "CampusReserve API is running" });
+});
+app.get("/health", (_req, res) => res.status(200).send("OK"));
+
 app.use("/api/users", usersRouter);
 app.use("/api/resources", resourcesRouter);
 app.use("/api/reservations", reservationsRouter);
