@@ -151,18 +151,117 @@
 .toolbar select {
   width: 100%;
   height: var(--control-h);
-  padding: 0 0.7rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   background: var(--bg);
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: normal;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .toolbar select {
   width: auto;
   min-width: 155px;
+}
+
+/* ---------- Custom Rounded Select ---------- */
+.custom-select {
+  position: relative;
+  width: 100%;
+}
+
+.toolbar .custom-select {
+  width: auto;
+  min-width: 165px;
+}
+
+.custom-select-trigger {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.custom-select-trigger:hover,
+.custom-select.is-open .custom-select-trigger {
+  border-color: var(--accent);
+}
+
+.custom-select.is-open .custom-select-trigger {
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.custom-select-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.custom-select-label.is-placeholder {
+  color: var(--text-muted);
+}
+
+.custom-select-chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.custom-select.is-open .custom-select-chevron {
+  transform: rotate(180deg);
+}
+
+.custom-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 30;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.custom-select-option {
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.custom-select-option:hover {
+  background: var(--surface-subtle);
+}
+
+.custom-select-option.is-selected {
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .field input:not([type="checkbox"]):hover,

@@ -1,7 +1,13 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
+import Select from "./Select";
 
-const ROLES = ["admin", "manager", "student", "teacher"];
+const ROLE_OPTIONS = [
+  { value: "admin", label: "admin" },
+  { value: "manager", label: "manager" },
+  { value: "student", label: "student" },
+  { value: "teacher", label: "teacher" },
+];
 
 export default function UserForm({ onCreated }) {
   const [name, setName] = useState("");
@@ -56,16 +62,15 @@ export default function UserForm({ onCreated }) {
           />
         </label>
 
-        <label className="field">
-          Role
-          <select value={role} onChange={(e) => setRole(e.target.value)}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="field">
+          <span>Role</span>
+          <Select
+            value={role}
+            onChange={setRole}
+            options={ROLE_OPTIONS}
+            ariaLabel="Select user role"
+          />
+        </div>
       </div>
 
       <button type="submit" className="btn btn-primary" disabled={submitting}>

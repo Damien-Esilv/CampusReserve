@@ -1,6 +1,14 @@
 import useReservations from "../hooks/useReservations";
 import ReservationForm from "../components/ReservationForm";
 import ReservationRow from "../components/ReservationRow";
+import Select from "../components/Select";
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "", label: "All" },
+  { value: "pending", label: "pending" },
+  { value: "confirmed", label: "confirmed" },
+  { value: "cancelled", label: "cancelled" },
+];
 
 export default function ReservationsPage() {
   const {
@@ -37,18 +45,15 @@ export default function ReservationsPage() {
 
       <div className="toolbar">
         <div className="toolbar-group">
-          <label className="toolbar-label">
+          <span className="toolbar-label">
             Filter by status
-            <select
+            <Select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">All</option>
-              <option value="pending">pending</option>
-              <option value="confirmed">confirmed</option>
-              <option value="cancelled">cancelled</option>
-            </select>
-          </label>
+              onChange={setStatusFilter}
+              options={STATUS_FILTER_OPTIONS}
+              ariaLabel="Filter reservations by status"
+            />
+          </span>
         </div>
 
         <button type="button" className="btn btn-secondary" onClick={reload}>

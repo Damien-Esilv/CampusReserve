@@ -10,10 +10,7 @@ async function readErrorMessage(res) {
   return `HTTP ${res.status}`;
 }
 
-async function fetchLoansFromApi(status) {
-  const url = status
-    ? `/api/loans?status=${encodeURIComponent(status)}`
-    : "/api/loans";
+async function fetchList(url) {
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(await readErrorMessage(res));
@@ -22,11 +19,21 @@ async function fetchLoansFromApi(status) {
   return Array.isArray(data) ? data : [];
 }
 
+function loansUrl(status) {
+  return status
+    ? `/api/loans?status=${encodeURIComponent(status)}`
+    : "/api/loans";
+}
+
 /**
  * Custom hook managing CRUD operations and filter state for /api/loans.
+ * Also loads reservations, users, and resources so the UI displays readable names.
  */
 export default function useLoans() {
   const [loans, setLoans] = useState([]);
+  const [reservations, setReservations] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [resources, setResources] = useState([]);
   const [statusFilter, setStatusFilterState] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -34,7 +41,7 @@ export default function useLoans() {
   useEffect(() => {
     let cancelled = false;
 
-    fetchLoansFromApi(statusFilter)
+    fetchList(loansUrl(statusFilter))
       .then((data) => {
         if (!cancelled) {
           setLoans(data);
@@ -57,6 +64,25 @@ export default function useLoans() {
     };
   }, [statusFilter]);
 
+  // Non-fatal lookups to display human-readable names for reservations and managers
+  useEffect(() => {
+    let cancelled = false;
+
+    fetchList("/api/reservations")
+      .then((data) => !cancelled && setReservations(data))
+      .catch(() => !cancelled && setReservations([]));
+    fetchList("/api/users")
+      .then((data) => !cancelled && setUsers(data))
+      .catch(() => !cancelled && setUsers([]));
+    fetchList("/api/resources")
+      .then((data) => !cancelled && setResources(data))
+      .catch(() => !cancelled && setResources([]));
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   function setStatusFilter(nextStatus) {
     setError("");
     setLoading(true);
@@ -67,7 +93,7 @@ export default function useLoans() {
     try {
       setError("");
       setLoading(true);
-      const data = await fetchLoansFromApi(statusFilter);
+      const data = await fetchList(loansUrl(statusFilter));
       setLoans(data);
     } catch (err) {
       setError(err.message);
@@ -126,6 +152,9 @@ export default function useLoans() {
 
   return {
     loans,
+    reservations,
+    users,
+    resources,
     loading,
     error,
     statusFilter,

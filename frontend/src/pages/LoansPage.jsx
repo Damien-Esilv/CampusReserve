@@ -1,10 +1,21 @@
 import useLoans from "../hooks/useLoans";
 import LoanForm from "../components/LoanForm";
 import LoanRow from "../components/LoanRow";
+import Select from "../components/Select";
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "", label: "All" },
+  { value: "checked_out", label: "checked_out" },
+  { value: "returned", label: "returned" },
+  { value: "overdue", label: "overdue" },
+];
 
 export default function LoansPage() {
   const {
     loans,
+    reservations,
+    users,
+    resources,
     loading,
     error,
     statusFilter,
@@ -15,6 +26,19 @@ export default function LoansPage() {
     deleteLoan,
   } = useLoans();
 
+  const userById = new Map(users.map((u) => [u._id, `${u.name} (${u.role})`]));
+  const userNameById = new Map(users.map((u) => [u._id, u.name]));
+  const resourceNameById = new Map(resources.map((r) => [r._id, r.name]));
+
+  const reservationLabelById = new Map(
+    reservations.map((r) => {
+      const resName = resourceNameById.get(r.resourceId) || "Resource";
+      const uName = userNameById.get(r.userId) || "User";
+      const dateStr = new Date(r.startTime).toLocaleDateString();
+      return [r._id, `${resName} — ${uName} (${dateStr})`];
+    })
+  );
+
   return (
     <section className="page-section">
       <div className="page-header">
@@ -22,22 +46,24 @@ export default function LoansPage() {
         <span className="page-count">{loans.length} total</span>
       </div>
 
-      <LoanForm onCreate={createLoan} />
+      <LoanForm
+        reservations={reservations}
+        users={users}
+        reservationLabelById={reservationLabelById}
+        onCreate={createLoan}
+      />
 
       <div className="toolbar">
         <div className="toolbar-group">
-          <label className="toolbar-label">
+          <span className="toolbar-label">
             Filter by status
-            <select
+            <Select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="">All</option>
-              <option value="checked_out">checked_out</option>
-              <option value="returned">returned</option>
-              <option value="overdue">overdue</option>
-            </select>
-          </label>
+              onChange={setStatusFilter}
+              options={STATUS_FILTER_OPTIONS}
+              ariaLabel="Filter loans by status"
+            />
+          </span>
         </div>
 
         <button type="button" className="btn btn-secondary" onClick={reload}>
@@ -61,6 +87,15 @@ export default function LoansPage() {
             <LoanRow
               key={loan._id}
               loan={loan}
+              reservationLabel={
+                reservationLabelById.get(loan.reservationId) ??
+                `#${loan.reservationId.slice(-6)}`
+              }
+              managerLabel={
+                loan.managerId
+                  ? (userById.get(loan.managerId) ?? `#${loan.managerId.slice(-6)}`)
+                  : ""
+              }
               onMarkReturned={markReturned}
               onDelete={deleteLoan}
             />

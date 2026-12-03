@@ -18,14 +18,20 @@ const CONDITION_BADGE = {
   missing: "badge-danger",
 };
 
-export default function LoanRow({ loan, onMarkReturned, onDelete }) {
+export default function LoanRow({
+  loan,
+  reservationLabel,
+  managerLabel,
+  onMarkReturned,
+  onDelete,
+}) {
   const condition = loan.condition || "intact";
 
   return (
     <li className="entity-row">
       <div className="entity-info">
         <div className="entity-title">
-          <strong>Loan #{loan._id.slice(-6)}</strong>
+          <strong>{reservationLabel}</strong>
           <span
             className={`badge ${STATUS_BADGE[loan.status] || "badge-neutral"}`}
           >
@@ -39,11 +45,11 @@ export default function LoanRow({ loan, onMarkReturned, onDelete }) {
         </div>
         <div className="entity-meta">
           <span>
-            <strong>Reservation:</strong> <code>{loan.reservationId}</code>
+            <strong>Reservation ID:</strong> <code>#{loan.reservationId.slice(-6)}</code>
           </span>
-          {loan.managerId && (
+          {managerLabel && (
             <span>
-              <strong>Manager:</strong> <code>{loan.managerId}</code>
+              <strong>Manager:</strong> {managerLabel}
             </span>
           )}
         </div>
@@ -89,6 +95,8 @@ LoanRow.propTypes = {
     condition: PropTypes.oneOf(["intact", "damaged", "missing"]),
     status: PropTypes.oneOf(["checked_out", "returned", "overdue"]).isRequired,
   }).isRequired,
+  reservationLabel: PropTypes.string.isRequired,
+  managerLabel: PropTypes.string,
   onMarkReturned: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
 };

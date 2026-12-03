@@ -1,5 +1,6 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
+import Select from "./Select";
 
 function toLocalInputValue(date) {
   const offsetMs = date.getTimezoneOffset() * 60000;
@@ -20,6 +21,19 @@ export default function ReservationForm({ users, resources, onCreate }) {
   const [endTime, setEndTime] = useState(() => nextHour(2));
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+
+  const userOptions = [
+    { value: "", label: "-- Select user --" },
+    ...users.map((u) => ({ value: u._id, label: `${u.name} (${u.role})` })),
+  ];
+
+  const resourceOptions = [
+    { value: "", label: "-- Select resource --" },
+    ...resources.map((r) => ({
+      value: r._id,
+      label: `${r.name} (${r.category})`,
+    })),
+  ];
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -64,37 +78,25 @@ export default function ReservationForm({ users, resources, onCreate }) {
       )}
 
       <div className="form-grid">
-        <label className="field">
-          User *
-          <select
+        <div className="field">
+          <span>User *</span>
+          <Select
             value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            required
-          >
-            <option value="">-- Select user --</option>
-            {users.map((u) => (
-              <option key={u._id} value={u._id}>
-                {u.name} ({u.role})
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={setUserId}
+            options={userOptions}
+            ariaLabel="Select user"
+          />
+        </div>
 
-        <label className="field">
-          Resource *
-          <select
+        <div className="field">
+          <span>Resource *</span>
+          <Select
             value={resourceId}
-            onChange={(e) => setResourceId(e.target.value)}
-            required
-          >
-            <option value="">-- Select resource --</option>
-            {resources.map((r) => (
-              <option key={r._id} value={r._id}>
-                {r.name} ({r.category})
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={setResourceId}
+            options={resourceOptions}
+            ariaLabel="Select resource"
+          />
+        </div>
 
         <label className="field">
           Start *

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
+import Select from "./Select";
 
 const emptyResource = {
   name: "",
@@ -8,6 +9,11 @@ const emptyResource = {
   capacity: "1",
   status: "available",
 };
+
+const STATUS_OPTIONS = [
+  { value: "available", label: "available" },
+  { value: "maintenance", label: "maintenance" },
+];
 
 export default function ResourceForm({ onCreate }) {
   const [form, setForm] = useState(emptyResource);
@@ -85,13 +91,15 @@ export default function ResourceForm({ onCreate }) {
             required
           />
         </label>
-        <label className="field">
-          Status
-          <select name="status" value={form.status} onChange={changeField}>
-            <option value="available">available</option>
-            <option value="maintenance">maintenance</option>
-          </select>
-        </label>
+        <div className="field">
+          <span>Status</span>
+          <Select
+            value={form.status}
+            onChange={(val) => setForm((prev) => ({ ...prev, status: val }))}
+            options={STATUS_OPTIONS}
+            ariaLabel="Select resource status"
+          />
+        </div>
       </div>
 
       <button type="submit" className="btn btn-primary" disabled={submitting}>
