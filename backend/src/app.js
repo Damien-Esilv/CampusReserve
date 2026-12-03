@@ -20,7 +20,7 @@ app.use("/api/reservations", reservationsRouter);
 app.use("/api/loans", loansRouter);
 
 // Error handling middleware
-app.use((err, req, res, next) => {
+app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ error: "Internal server error" });
 });

@@ -27,17 +27,28 @@ jobs:
         working-directory: backend
         run: npm ci
 
-      - name: Backend syntax check
+      - name: Lint backend
         working-directory: backend
-        run: node --check src/app.js && node --check src/server.js && node --check src/routes/users.routes.js && node --check src/routes/resources.routes.js && node --check src/routes/reservations.routes.js && node --check src/routes/loans.routes.js
+        run: npm run lint
 
-      - name: Run backend tests
+      - name: Run backend tests with coverage
         working-directory: backend
-        run: npm test
+        run: npm test -- --coverage
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: backend/coverage
 
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
 
       - name: Build frontend
         working-directory: frontend
