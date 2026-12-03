@@ -4,21 +4,18 @@
 - `backend/` : API REST Express + MongoDB Atlas (Mongoose)
 - `frontend/` : Application React + Vite (port `5173`, proxy `/api` → `http://localhost:3000`)
 
-## 2. Démarrage (2 terminaux)
+## 2. Installation et démarrage
 
-### Terminal 1 — Backend
 ```bash
-cd backend
-npm install
-npm run dev     # ou npm start (http://localhost:3000)
+npm install --prefix backend
+npm install --prefix frontend
 ```
 
-### Terminal 2 — Frontend
 ```bash
-cd frontend
-npm install
-npm run dev     # http://localhost:5173
+npm run dev
 ```
+
+Le frontend est accessible sur `http://localhost:5173` et l’API sur `http://localhost:3000`. Arrêter les deux avec `Ctrl+C`.
 
 ## 3. Tests backend
 ```bash

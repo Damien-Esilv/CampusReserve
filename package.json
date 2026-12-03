@@ -1,0 +1,10 @@
+{
+  "name": "campusreserve",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "node -e \"const {spawn}=require('child_process');const p=['backend','frontend'].map(d=>spawn('npm run dev --prefix '+d,{stdio:'inherit',shell:true}));process.on('SIGINT',()=>{p.forEach(c=>c.kill('SIGINT'));process.exit(0);});\"",
+    "test": "npm test --prefix backend",
+    "build": "npm run build --prefix frontend"
+  }
+}
