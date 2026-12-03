@@ -23,32 +23,39 @@ export default function HomePage() {
 
   return (
     <section className="page-section">
-      <h2>Bienvenue sur CampusReserve</h2>
-      <p className="status-banner">
-        <strong>Backend status :</strong>{" "}
+      <div className="page-header">
+        <h2>CampusReserve Platform</h2>
+      </div>
+
+      <div className="card status-banner">
+        <strong>Backend status:</strong>
         {error ? (
-          <span className="status-error">Disconnected ({error})</span>
+          <span className="badge badge-danger">Disconnected ({error})</span>
         ) : (
-          <span className="status-ok">{statusMessage}</span>
+          <span className="badge badge-success">{statusMessage}</span>
         )}
-      </p>
+      </div>
 
       <div className="module-grid">
         <Link className="module-card" to="/users">
           <h3>Users</h3>
-          <p>Gestion des utilisateurs (/api/users)</p>
+          <p>Manage campus accounts, roles, and active status.</p>
+          <code>/api/users</code>
         </Link>
         <Link className="module-card" to="/resources">
           <h3>Resources</h3>
-          <p>Salles et équipements (/api/resources)</p>
+          <p>Browse rooms and equipment, capacity, and availability.</p>
+          <code>/api/resources</code>
         </Link>
         <Link className="module-card" to="/reservations">
           <h3>Reservations</h3>
-          <p>Demandes de réservation (/api/reservations)</p>
+          <p>Schedule time slots and confirm or cancel bookings.</p>
+          <code>/api/reservations</code>
         </Link>
         <Link className="module-card" to="/loans">
           <h3>Loans</h3>
-          <p>Suivi des prêts et retours (/api/loans)</p>
+          <p>Track equipment check-out, return dates, and condition.</p>
+          <code>/api/loans</code>
         </Link>
       </div>
     </section>

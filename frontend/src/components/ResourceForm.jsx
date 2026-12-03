@@ -1,7 +1,13 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
 
-const emptyResource = { name: "", category: "", location: "", capacity: "1", status: "available" };
+const emptyResource = {
+  name: "",
+  category: "",
+  location: "",
+  capacity: "1",
+  status: "available",
+};
 
 export default function ResourceForm({ onCreate }) {
   const [form, setForm] = useState(emptyResource);
@@ -28,15 +34,58 @@ export default function ResourceForm({ onCreate }) {
   }
 
   return (
-    <form className="loan-form" onSubmit={handleSubmit}>
+    <form className="card form-card" onSubmit={handleSubmit}>
       <h3>Add a Resource</h3>
-      {error && <p className="status-error" role="alert">{error}</p>}
-      <div className="loan-form-grid">
-        <label>Name<input name="name" value={form.name} onChange={changeField} required /></label>
-        <label>Category<input name="category" value={form.category} onChange={changeField} required /></label>
-        <label>Location<input name="location" value={form.location} onChange={changeField} required /></label>
-        <label>Capacity<input type="number" min="1" step="1" name="capacity" value={form.capacity} onChange={changeField} required /></label>
-        <label>
+      {error && (
+        <p className="alert-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="form-grid">
+        <label className="field">
+          Name *
+          <input
+            name="name"
+            value={form.name}
+            onChange={changeField}
+            placeholder="e.g. Salle TD 204"
+            required
+          />
+        </label>
+        <label className="field">
+          Category *
+          <input
+            name="category"
+            value={form.category}
+            onChange={changeField}
+            placeholder="room or equipment"
+            required
+          />
+        </label>
+        <label className="field">
+          Location *
+          <input
+            name="location"
+            value={form.location}
+            onChange={changeField}
+            placeholder="e.g. Batiment B"
+            required
+          />
+        </label>
+        <label className="field">
+          Capacity *
+          <input
+            type="number"
+            min="1"
+            step="1"
+            name="capacity"
+            value={form.capacity}
+            onChange={changeField}
+            required
+          />
+        </label>
+        <label className="field">
           Status
           <select name="status" value={form.status} onChange={changeField}>
             <option value="available">available</option>
@@ -44,7 +93,10 @@ export default function ResourceForm({ onCreate }) {
           </select>
         </label>
       </div>
-      <button type="submit" disabled={submitting}>{submitting ? "Adding..." : "Add Resource"}</button>
+
+      <button type="submit" className="btn btn-primary" disabled={submitting}>
+        {submitting ? "Adding..." : "Add Resource"}
+      </button>
     </form>
   );
 }

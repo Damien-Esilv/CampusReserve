@@ -4,6 +4,7 @@ import PropTypes from "prop-types";
 export default function ResourceRow({ resource, onToggle, onDelete }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const isAvailable = resource.status === "available";
 
   async function runAction(action, value) {
     setPending(true);
@@ -18,24 +19,50 @@ export default function ResourceRow({ resource, onToggle, onDelete }) {
   }
 
   return (
-    <li className="loan-item">
-      <div>
-        <strong>{resource.name}</strong> ({resource.category})
-        <div className="loan-meta">
-          <span>Location: {resource.location}</span>
-          <span>Capacity: {resource.capacity}</span>
-          <span>Status: {resource.status}</span>
+    <li className="entity-row">
+      <div className="entity-info">
+        <div className="entity-title">
+          <strong>{resource.name}</strong>
+          <span
+            className={`badge ${isAvailable ? "badge-success" : "badge-warning"}`}
+          >
+            {resource.status}
+          </span>
+          <span className="badge badge-neutral">{resource.category}</span>
         </div>
+        <div className="entity-meta">
+          <span>
+            <strong>Location:</strong> {resource.location}
+          </span>
+          <span>
+            <strong>Capacity:</strong> {resource.capacity}
+          </span>
+        </div>
+        {error && (
+          <p className="alert-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      <div className="loan-actions">
-        <button type="button" disabled={pending} onClick={() => runAction(onToggle, resource)}>
-          {resource.status === "available" ? "Mark for Maintenance" : "Mark Available"}
+
+      <div className="entity-actions">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={pending}
+          onClick={() => runAction(onToggle, resource)}
+        >
+          {isAvailable ? "Set Maintenance" : "Mark Available"}
         </button>
-        <button type="button" className="btn-danger" disabled={pending} onClick={() => runAction(onDelete, resource._id)}>
+        <button
+          type="button"
+          className="btn btn-danger btn-sm"
+          disabled={pending}
+          onClick={() => runAction(onDelete, resource._id)}
+        >
           Delete
         </button>
       </div>
-      {error && <p className="status-error" role="alert">{error}</p>}
     </li>
   );
 }

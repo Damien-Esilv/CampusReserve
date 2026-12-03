@@ -60,13 +60,17 @@ export default function LoanForm({ onCreate }) {
   }
 
   return (
-    <form className="loan-form" onSubmit={handleSubmit}>
+    <form className="card form-card" onSubmit={handleSubmit}>
       <h3>Register a Loan (Check-Out)</h3>
 
-      {formError && <p className="status-error">{formError}</p>}
+      {formError && (
+        <p className="alert-error" role="alert">
+          {formError}
+        </p>
+      )}
 
-      <div className="loan-form-grid">
-        <label>
+      <div className="form-grid">
+        <label className="field">
           Reservation *
           {reservations.length > 0 ? (
             <select
@@ -93,7 +97,7 @@ export default function LoanForm({ onCreate }) {
           )}
         </label>
 
-        <label>
+        <label className="field">
           Manager (optional)
           {users.length > 0 ? (
             <select
@@ -117,7 +121,7 @@ export default function LoanForm({ onCreate }) {
           )}
         </label>
 
-        <label>
+        <label className="field">
           Pickup Time *
           <input
             type="datetime-local"
@@ -127,7 +131,7 @@ export default function LoanForm({ onCreate }) {
           />
         </label>
 
-        <label>
+        <label className="field">
           Condition
           <select
             value={condition}
@@ -139,7 +143,7 @@ export default function LoanForm({ onCreate }) {
           </select>
         </label>
 
-        <label>
+        <label className="field">
           Status
           <select value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="checked_out">checked_out</option>
@@ -149,7 +153,7 @@ export default function LoanForm({ onCreate }) {
         </label>
       </div>
 
-      <button type="submit" disabled={submitting}>
+      <button type="submit" className="btn btn-primary" disabled={submitting}>
         {submitting ? "Adding..." : "Add Loan"}
       </button>
     </form>

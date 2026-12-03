@@ -1,7 +1,6 @@
 import useReservations from "../hooks/useReservations";
 import ReservationForm from "../components/ReservationForm";
 import ReservationRow from "../components/ReservationRow";
-import "./ReservationsPage.css";
 
 export default function ReservationsPage() {
   const {
@@ -25,7 +24,10 @@ export default function ReservationsPage() {
 
   return (
     <section className="page-section">
-      <h2>Reservations</h2>
+      <div className="page-header">
+        <h2>Reservations</h2>
+        <span className="page-count">{reservations.length} total</span>
+      </div>
 
       <ReservationForm
         users={users}
@@ -33,45 +35,53 @@ export default function ReservationsPage() {
         onCreate={createReservation}
       />
 
-      <div className="reservation-toolbar">
-        <label>
-          Filter by status:{" "}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All</option>
-            <option value="pending">pending</option>
-            <option value="confirmed">confirmed</option>
-            <option value="cancelled">cancelled</option>
-          </select>
-        </label>
+      <div className="toolbar">
+        <div className="toolbar-group">
+          <label className="toolbar-label">
+            Filter by status
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="">All</option>
+              <option value="pending">pending</option>
+              <option value="confirmed">confirmed</option>
+              <option value="cancelled">cancelled</option>
+            </select>
+          </label>
+        </div>
 
-        <button type="button" onClick={reload}>
+        <button type="button" className="btn btn-secondary" onClick={reload}>
           Refresh
         </button>
       </div>
 
-      {loading && <p>Loading reservations...</p>}
-      {error && <p className="status-error">Error: {error}</p>}
+      {loading && <p className="empty-state">Loading reservations...</p>}
+      {error && (
+        <p className="alert-error" role="alert">
+          Error: {error}
+        </p>
+      )}
       {!loading && !error && reservations.length === 0 && (
-        <p>No reservations found.</p>
+        <p className="empty-state">No reservations found.</p>
       )}
 
-      <ul className="reservation-list">
-        {reservations.map((reservation) => (
-          <ReservationRow
-            key={reservation._id}
-            reservation={reservation}
-            userLabel={userById.get(reservation.userId) ?? reservation.userId}
-            resourceLabel={
-              resourceById.get(reservation.resourceId) ?? reservation.resourceId
-            }
-            onUpdateStatus={updateStatus}
-            onDelete={deleteReservation}
-          />
-        ))}
-      </ul>
+      {!loading && !error && reservations.length > 0 && (
+        <ul className="entity-list">
+          {reservations.map((reservation) => (
+            <ReservationRow
+              key={reservation._id}
+              reservation={reservation}
+              userLabel={userById.get(reservation.userId) ?? reservation.userId}
+              resourceLabel={
+                resourceById.get(reservation.resourceId) ?? reservation.resourceId
+              }
+              onUpdateStatus={updateStatus}
+              onDelete={deleteReservation}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

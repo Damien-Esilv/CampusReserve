@@ -6,6 +6,12 @@ function formatDate(value) {
   return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
 }
 
+const STATUS_BADGE = {
+  confirmed: "badge-success",
+  pending: "badge-warning",
+  cancelled: "badge-neutral",
+};
+
 export default function ReservationRow({
   reservation,
   userLabel,
@@ -14,20 +20,20 @@ export default function ReservationRow({
   onDelete,
 }) {
   return (
-    <li className="reservation-item">
-      <div className="reservation-info">
-        <div>
-          <strong>{resourceLabel}</strong>{" "}
-          <span className={`reservation-badge reservation-badge-${reservation.status}`}>
+    <li className="entity-row">
+      <div className="entity-info">
+        <div className="entity-title">
+          <strong>{resourceLabel}</strong>
+          <span
+            className={`badge ${STATUS_BADGE[reservation.status] || "badge-neutral"}`}
+          >
             {reservation.status}
           </span>
         </div>
-        <div className="reservation-meta">
+        <div className="entity-meta">
           <span>
             <strong>User:</strong> {userLabel}
           </span>
-        </div>
-        <div className="reservation-meta">
           <span>
             <strong>From:</strong> {formatDate(reservation.startTime)}
           </span>
@@ -37,10 +43,11 @@ export default function ReservationRow({
         </div>
       </div>
 
-      <div className="reservation-actions">
+      <div className="entity-actions">
         {reservation.status === "pending" && (
           <button
             type="button"
+            className="btn btn-secondary btn-sm"
             onClick={() => onUpdateStatus(reservation._id, "confirmed")}
           >
             Confirm
@@ -49,6 +56,7 @@ export default function ReservationRow({
         {reservation.status !== "cancelled" && (
           <button
             type="button"
+            className="btn btn-secondary btn-sm"
             onClick={() => onUpdateStatus(reservation._id, "cancelled")}
           >
             Cancel
@@ -56,7 +64,7 @@ export default function ReservationRow({
         )}
         <button
           type="button"
-          className="btn-danger"
+          className="btn btn-danger btn-sm"
           onClick={() => onDelete(reservation._id)}
         >
           Delete

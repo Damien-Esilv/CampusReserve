@@ -6,15 +6,38 @@ function formatDate(value) {
   return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
 }
 
+const STATUS_BADGE = {
+  returned: "badge-success",
+  checked_out: "badge-warning",
+  overdue: "badge-danger",
+};
+
+const CONDITION_BADGE = {
+  intact: "badge-success",
+  damaged: "badge-danger",
+  missing: "badge-danger",
+};
+
 export default function LoanRow({ loan, onMarkReturned, onDelete }) {
+  const condition = loan.condition || "intact";
+
   return (
-    <li className="loan-item">
-      <div className="loan-info">
-        <div>
-          <strong>Status:</strong> {loan.status} | <strong>Condition:</strong>{" "}
-          {loan.condition || "intact"}
+    <li className="entity-row">
+      <div className="entity-info">
+        <div className="entity-title">
+          <strong>Loan #{loan._id.slice(-6)}</strong>
+          <span
+            className={`badge ${STATUS_BADGE[loan.status] || "badge-neutral"}`}
+          >
+            {loan.status}
+          </span>
+          <span
+            className={`badge ${CONDITION_BADGE[condition] || "badge-neutral"}`}
+          >
+            {condition}
+          </span>
         </div>
-        <div className="loan-meta">
+        <div className="entity-meta">
           <span>
             <strong>Reservation:</strong> <code>{loan.reservationId}</code>
           </span>
@@ -24,7 +47,7 @@ export default function LoanRow({ loan, onMarkReturned, onDelete }) {
             </span>
           )}
         </div>
-        <div className="loan-meta">
+        <div className="entity-meta">
           <span>
             <strong>Pickup:</strong> {formatDate(loan.pickupTime)}
           </span>
@@ -34,15 +57,19 @@ export default function LoanRow({ loan, onMarkReturned, onDelete }) {
         </div>
       </div>
 
-      <div className="loan-actions">
+      <div className="entity-actions">
         {loan.status !== "returned" && (
-          <button type="button" onClick={() => onMarkReturned(loan._id)}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => onMarkReturned(loan._id)}
+          >
             Mark Returned
           </button>
         )}
         <button
           type="button"
-          className="btn-danger"
+          className="btn btn-danger btn-sm"
           onClick={() => onDelete(loan._id)}
         >
           Delete

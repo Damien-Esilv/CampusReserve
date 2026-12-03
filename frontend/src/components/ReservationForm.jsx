@@ -54,15 +54,23 @@ export default function ReservationForm({ users, resources, onCreate }) {
   }
 
   return (
-    <form className="reservation-form" onSubmit={handleSubmit}>
-      <h3>New reservation</h3>
+    <form className="card form-card" onSubmit={handleSubmit}>
+      <h3>New Reservation</h3>
 
-      {formError && <p className="status-error">{formError}</p>}
+      {formError && (
+        <p className="alert-error" role="alert">
+          {formError}
+        </p>
+      )}
 
-      <div className="reservation-form-grid">
-        <label>
+      <div className="form-grid">
+        <label className="field">
           User *
-          <select value={userId} onChange={(e) => setUserId(e.target.value)} required>
+          <select
+            value={userId}
+            onChange={(e) => setUserId(e.target.value)}
+            required
+          >
             <option value="">-- Select user --</option>
             {users.map((u) => (
               <option key={u._id} value={u._id}>
@@ -72,7 +80,7 @@ export default function ReservationForm({ users, resources, onCreate }) {
           </select>
         </label>
 
-        <label>
+        <label className="field">
           Resource *
           <select
             value={resourceId}
@@ -88,7 +96,7 @@ export default function ReservationForm({ users, resources, onCreate }) {
           </select>
         </label>
 
-        <label>
+        <label className="field">
           Start *
           <input
             type="datetime-local"
@@ -98,7 +106,7 @@ export default function ReservationForm({ users, resources, onCreate }) {
           />
         </label>
 
-        <label>
+        <label className="field">
           End *
           <input
             type="datetime-local"
@@ -109,7 +117,7 @@ export default function ReservationForm({ users, resources, onCreate }) {
         </label>
       </div>
 
-      <button type="submit" disabled={submitting}>
+      <button type="submit" className="btn btn-primary" disabled={submitting}>
         {submitting ? "Adding..." : "Add Reservation"}
       </button>
     </form>

@@ -1,7 +1,6 @@
 import useLoans from "../hooks/useLoans";
 import LoanForm from "../components/LoanForm";
 import LoanRow from "../components/LoanRow";
-import "./LoansPage.css";
 
 export default function LoansPage() {
   const {
@@ -18,43 +17,56 @@ export default function LoansPage() {
 
   return (
     <section className="page-section">
-      <h2>Loans</h2>
+      <div className="page-header">
+        <h2>Loans</h2>
+        <span className="page-count">{loans.length} total</span>
+      </div>
 
       <LoanForm onCreate={createLoan} />
 
-      <div className="loan-toolbar">
-        <label>
-          Filter by status:{" "}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">All</option>
-            <option value="checked_out">checked_out</option>
-            <option value="returned">returned</option>
-            <option value="overdue">overdue</option>
-          </select>
-        </label>
+      <div className="toolbar">
+        <div className="toolbar-group">
+          <label className="toolbar-label">
+            Filter by status
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="">All</option>
+              <option value="checked_out">checked_out</option>
+              <option value="returned">returned</option>
+              <option value="overdue">overdue</option>
+            </select>
+          </label>
+        </div>
 
-        <button type="button" onClick={reload}>
+        <button type="button" className="btn btn-secondary" onClick={reload}>
           Refresh
         </button>
       </div>
 
-      {loading && <p>Loading loans...</p>}
-      {error && <p className="status-error">Error: {error}</p>}
-      {!loading && !error && loans.length === 0 && <p>No loans found.</p>}
+      {loading && <p className="empty-state">Loading loans...</p>}
+      {error && (
+        <p className="alert-error" role="alert">
+          Error: {error}
+        </p>
+      )}
+      {!loading && !error && loans.length === 0 && (
+        <p className="empty-state">No loans found.</p>
+      )}
 
-      <ul className="loan-list">
-        {loans.map((loan) => (
-          <LoanRow
-            key={loan._id}
-            loan={loan}
-            onMarkReturned={markReturned}
-            onDelete={deleteLoan}
-          />
-        ))}
-      </ul>
+      {!loading && !error && loans.length > 0 && (
+        <ul className="entity-list">
+          {loans.map((loan) => (
+            <LoanRow
+              key={loan._id}
+              loan={loan}
+              onMarkReturned={markReturned}
+              onDelete={deleteLoan}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

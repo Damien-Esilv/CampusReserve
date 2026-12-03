@@ -4,13 +4,36 @@ export default function UserRow({ user, onDelete, onToggleStatus }) {
   const isActive = user.status === "active";
 
   return (
-    <li>
-      <strong>{user.name}</strong> — {user.email} — <em>{user.role}</em>{" "}
-      <span>[{isActive ? "active" : "inactive"}]</span>{" "}
-      <button onClick={() => onToggleStatus(user._id, user.status)}>
-        {isActive ? "Set inactive" : "Set active"}
-      </button>{" "}
-      <button onClick={() => onDelete(user._id)}>Delete</button>
+    <li className="entity-row">
+      <div className="entity-info">
+        <div className="entity-title">
+          <strong>{user.name}</strong>
+          <span className={`badge ${isActive ? "badge-success" : "badge-neutral"}`}>
+            {user.status}
+          </span>
+          <span className="badge badge-neutral">{user.role}</span>
+        </div>
+        <div className="entity-meta">
+          <span>{user.email}</span>
+        </div>
+      </div>
+
+      <div className="entity-actions">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => onToggleStatus(user._id, user.status)}
+        >
+          {isActive ? "Set Inactive" : "Set Active"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-danger btn-sm"
+          onClick={() => onDelete(user._id)}
+        >
+          Delete
+        </button>
+      </div>
     </li>
   );
 }
