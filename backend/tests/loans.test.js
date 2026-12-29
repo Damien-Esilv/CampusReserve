@@ -2,11 +2,13 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
 import Loan from "../src/models/loan.model.js";
+import { authHeader } from "./helpers/authHelper.js";
 
 const VALID_ID = "507f1f77bcf86cd799439011";
 const RESERVATION_ID = "507f1f77bcf86cd799439012";
 const MANAGER_ID = "507f1f77bcf86cd799439013";
 const MISSING_ID = "507f1f77bcf86cd799439099";
+const AUTH = authHeader();
 
 vi.mock("../src/models/loan.model.js", () => ({
   default: {
@@ -40,7 +42,7 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
       sort: vi.fn().mockResolvedValue(mockLoans)
     });
 
-    const res = await request(app).get("/api/loans");
+    const res = await request(app).get("/api/loans").set("Authorization", AUTH);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body).toHaveLength(1);
@@ -55,7 +57,7 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
       status: "checked_out"
     });
 
-    const res = await request(app).get(`/api/loans/${VALID_ID}`);
+    const res = await request(app).get(`/api/loans/${VALID_ID}`).set("Authorization", AUTH);
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty("_id", VALID_ID);
     expect(res.body).toHaveProperty("reservationId", RESERVATION_ID);
@@ -64,13 +66,13 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
   it("GET /api/loans/:id returns 404 when not found", async () => {
     Loan.findById.mockResolvedValue(null);
 
-    const res = await request(app).get(`/api/loans/${MISSING_ID}`);
+    const res = await request(app).get(`/api/loans/${MISSING_ID}`).set("Authorization", AUTH);
     expect(res.status).toBe(404);
     expect(res.body).toHaveProperty("error");
   });
 
   it("GET /api/loans/:id returns 400 when id is invalid", async () => {
-    const res = await request(app).get("/api/loans/not-an-object-id");
+    const res = await request(app).get("/api/loans/not-an-object-id").set("Authorization", AUTH);
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
   });
@@ -90,14 +92,20 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
       status: "checked_out"
     });
 
-    const res = await request(app).post("/api/loans").send(newLoan);
+    const res = await request(app)
+      .post("/api/loans")
+      .set("Authorization", AUTH)
+      .send(newLoan);
     expect(res.status).toBe(201);
     expect(res.body).toHaveProperty("_id", VALID_ID);
     expect(res.body.status).toBe("checked_out");
   });
 
   it("POST /api/loans returns 400 when missing required fields", async () => {
-    const res = await request(app).post("/api/loans").send({ managerId: MANAGER_ID });
+    const res = await request(app)
+      .post("/api/loans")
+      .set("Authorization", AUTH)
+      .send({ managerId: MANAGER_ID });
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
   });
@@ -105,6 +113,7 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
   it("POST /api/loans returns 400 when reservationId is not a valid ObjectId", async () => {
     const res = await request(app)
       .post("/api/loans")
+      .set("Authorization", AUTH)
       .send({ reservationId: "123", pickupTime: "2026-11-15T10:00:00Z" });
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
@@ -134,6 +143,7 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
 
     const res = await request(app)
       .put(`/api/loans/${VALID_ID}`)
+      .set("Authorization", AUTH)
       .send({ status: "returned", condition: "intact" });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("returned");
@@ -151,6 +161,7 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
 
     const res = await request(app)
       .put(`/api/loans/${VALID_ID}`)
+      .set("Authorization", AUTH)
       .send({ returnTime: "2026-11-15T09:00:00.000Z" });
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
@@ -160,7 +171,7 @@ describe("Loans API (/api/loans) - SCRUM-35", () => {
   it("DELETE /api/loans/:id deletes a loan", async () => {
     Loan.findByIdAndDelete.mockResolvedValue({ _id: VALID_ID });
 
-    const res = await request(app).delete(`/api/loans/${VALID_ID}`);
+    const res = await request(app).delete(`/api/loans/${VALID_ID}`).set("Authorization", AUTH);
     expect(res.status).toBe(204);
   });
 });

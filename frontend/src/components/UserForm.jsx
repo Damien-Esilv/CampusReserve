@@ -12,23 +12,26 @@ const ROLE_OPTIONS = [
 export default function UserForm({ onCreated }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [role, setRole] = useState("student");
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    if (!name.trim() || !email.trim() || password.length < 6) return;
 
     try {
       setSubmitting(true);
       await onCreated({
         name: name.trim(),
         email: email.trim(),
+        password,
         role,
         status: "active",
       });
       setName("");
       setEmail("");
+      setPassword("");
       setRole("student");
     } finally {
       setSubmitting(false);
@@ -58,6 +61,18 @@ export default function UserForm({ onCreated }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@edu.devinci.fr"
+            required
+          />
+        </label>
+
+        <label className="field">
+          Password *
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="At least 6 characters"
+            minLength={6}
             required
           />
         </label>

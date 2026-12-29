@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import useAuth from "../hooks/useAuth";
 
 export default function HomePage() {
+  const { user, hasRole } = useAuth();
   const [statusMessage, setStatusMessage] = useState("Connecting to backend...");
   const [error, setError] = useState("");
 
@@ -25,6 +27,11 @@ export default function HomePage() {
     <section className="page-section">
       <div className="page-header">
         <h2>CampusReserve Platform</h2>
+        {user && (
+          <span className="page-count">
+            Welcome, {user.name} ({user.role})
+          </span>
+        )}
       </div>
 
       <div className="card status-banner">
@@ -37,11 +44,13 @@ export default function HomePage() {
       </div>
 
       <div className="module-grid">
-        <Link className="module-card" to="/users">
-          <h3>Users</h3>
-          <p>Manage campus accounts, roles, and active status.</p>
-          <code>/api/users</code>
-        </Link>
+        {hasRole("admin") && (
+          <Link className="module-card" to="/users">
+            <h3>Users</h3>
+            <p>Manage campus accounts, roles, and active status.</p>
+            <code>/api/users</code>
+          </Link>
+        )}
         <Link className="module-card" to="/resources">
           <h3>Resources</h3>
           <p>Browse rooms and equipment, capacity, and availability.</p>

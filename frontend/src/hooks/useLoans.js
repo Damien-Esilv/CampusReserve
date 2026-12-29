@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "../utils/api";
+import useAuth from "./useAuth";
 
 async function readErrorMessage(res) {
   try {
@@ -11,7 +13,7 @@ async function readErrorMessage(res) {
 }
 
 async function fetchList(url) {
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) {
     throw new Error(await readErrorMessage(res));
   }
@@ -30,6 +32,8 @@ function loansUrl(status) {
  * Also loads reservations, users, and resources so the UI displays readable names.
  */
 export default function useLoans() {
+  const { hasRole } = useAuth();
+  const canListUsers = hasRole("admin", "manager");
   const [loans, setLoans] = useState([]);
   const [reservations, setReservations] = useState([]);
   const [users, setUsers] = useState([]);
@@ -71,9 +75,11 @@ export default function useLoans() {
     fetchList("/api/reservations")
       .then((data) => !cancelled && setReservations(data))
       .catch(() => !cancelled && setReservations([]));
-    fetchList("/api/users")
-      .then((data) => !cancelled && setUsers(data))
-      .catch(() => !cancelled && setUsers([]));
+    if (canListUsers) {
+      fetchList("/api/users")
+        .then((data) => !cancelled && setUsers(data))
+        .catch(() => !cancelled && setUsers([]));
+    }
     fetchList("/api/resources")
       .then((data) => !cancelled && setResources(data))
       .catch(() => !cancelled && setResources([]));
@@ -81,7 +87,7 @@ export default function useLoans() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canListUsers]);
 
   function setStatusFilter(nextStatus) {
     setError("");
@@ -103,7 +109,7 @@ export default function useLoans() {
   }, [statusFilter]);
 
   async function createLoan(payload) {
-    const res = await fetch("/api/loans", {
+    const res = await apiFetch("/api/loans", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -120,7 +126,7 @@ export default function useLoans() {
 
   async function markReturned(id) {
     setError("");
-    const res = await fetch(`/api/loans/${id}`, {
+    const res = await apiFetch(`/api/loans/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "returned" }),
@@ -141,7 +147,7 @@ export default function useLoans() {
 
   async function deleteLoan(id) {
     setError("");
-    const res = await fetch(`/api/loans/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/loans/${id}`, { method: "DELETE" });
     if (!res.ok) {
       const msg = await readErrorMessage(res);
       setError(msg);
@@ -153,7 +159,7 @@ export default function useLoans() {
   return {
     loans,
     reservations,
-    users,
+    users: canListUsers ? users : [],
     resources,
     loading,
     error,

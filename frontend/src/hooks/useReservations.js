@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "../utils/api";
+import useAuth from "./useAuth";
 
 async function readErrorMessage(res) {
   try {
@@ -11,7 +13,7 @@ async function readErrorMessage(res) {
 }
 
 async function fetchList(url) {
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) {
     throw new Error(await readErrorMessage(res));
   }
@@ -30,6 +32,8 @@ function reservationsUrl(status) {
  * It also loads users and resources so the UI can show names instead of ObjectIds.
  */
 export default function useReservations() {
+  const { hasRole } = useAuth();
+  const canListUsers = hasRole("admin", "manager");
   const [reservations, setReservations] = useState([]);
   const [users, setUsers] = useState([]);
   const [resources, setResources] = useState([]);
@@ -67,9 +71,11 @@ export default function useReservations() {
   useEffect(() => {
     let cancelled = false;
 
-    fetchList("/api/users")
-      .then((data) => !cancelled && setUsers(data))
-      .catch(() => !cancelled && setUsers([]));
+    if (canListUsers) {
+      fetchList("/api/users")
+        .then((data) => !cancelled && setUsers(data))
+        .catch(() => !cancelled && setUsers([]));
+    }
     fetchList("/api/resources")
       .then((data) => !cancelled && setResources(data))
       .catch(() => !cancelled && setResources([]));
@@ -77,7 +83,7 @@ export default function useReservations() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canListUsers]);
 
   function setStatusFilter(nextStatus) {
     setError("");
@@ -98,7 +104,7 @@ export default function useReservations() {
   }, [statusFilter]);
 
   async function createReservation(payload) {
-    const res = await fetch("/api/reservations", {
+    const res = await apiFetch("/api/reservations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -115,7 +121,7 @@ export default function useReservations() {
 
   async function updateStatus(id, status) {
     setError("");
-    const res = await fetch(`/api/reservations/${id}`, {
+    const res = await apiFetch(`/api/reservations/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
@@ -135,7 +141,7 @@ export default function useReservations() {
 
   async function deleteReservation(id) {
     setError("");
-    const res = await fetch(`/api/reservations/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/reservations/${id}`, { method: "DELETE" });
     if (!res.ok) {
       setError(await readErrorMessage(res));
       return;
@@ -145,7 +151,7 @@ export default function useReservations() {
 
   return {
     reservations,
-    users,
+    users: canListUsers ? users : [],
     resources,
     loading,
     error,

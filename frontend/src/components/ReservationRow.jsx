@@ -16,6 +16,7 @@ export default function ReservationRow({
   reservation,
   userLabel,
   resourceLabel,
+  canConfirm = true,
   onUpdateStatus,
   onDelete,
 }) {
@@ -44,7 +45,7 @@ export default function ReservationRow({
       </div>
 
       <div className="entity-actions">
-        {reservation.status === "pending" && (
+        {canConfirm && reservation.status === "pending" && (
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -85,6 +86,7 @@ ReservationRow.propTypes = {
   }).isRequired,
   userLabel: PropTypes.string.isRequired,
   resourceLabel: PropTypes.string.isRequired,
+  canConfirm: PropTypes.bool,
   onUpdateStatus: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
 };

@@ -1,3 +1,4 @@
+import useAuth from "../hooks/useAuth";
 import useReservations from "../hooks/useReservations";
 import ReservationForm from "../components/ReservationForm";
 import ReservationRow from "../components/ReservationRow";
@@ -11,6 +12,8 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 export default function ReservationsPage() {
+  const { user, hasRole } = useAuth();
+  const canManage = hasRole("admin", "manager");
   const {
     reservations,
     users,
@@ -26,6 +29,9 @@ export default function ReservationsPage() {
   } = useReservations();
 
   const userById = new Map(users.map((u) => [u._id, `${u.name} (${u.role})`]));
+  if (user && !userById.has(user._id)) {
+    userById.set(user._id, `${user.name} (${user.role})`);
+  }
   const resourceById = new Map(
     resources.map((r) => [r._id, `${r.name} (${r.category})`])
   );
@@ -40,6 +46,8 @@ export default function ReservationsPage() {
       <ReservationForm
         users={users}
         resources={resources}
+        currentUser={user}
+        canManage={canManage}
         onCreate={createReservation}
       />
 
@@ -83,6 +91,7 @@ export default function ReservationsPage() {
               }
               onUpdateStatus={updateStatus}
               onDelete={deleteReservation}
+              canConfirm={canManage}
             />
           ))}
         </ul>

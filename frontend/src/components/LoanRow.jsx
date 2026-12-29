@@ -22,6 +22,7 @@ export default function LoanRow({
   loan,
   reservationLabel,
   managerLabel,
+  canManage = true,
   onMarkReturned,
   onDelete,
 }) {
@@ -63,24 +64,26 @@ export default function LoanRow({
         </div>
       </div>
 
-      <div className="entity-actions">
-        {loan.status !== "returned" && (
+      {canManage && (
+        <div className="entity-actions">
+          {loan.status !== "returned" && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => onMarkReturned(loan._id)}
+            >
+              Mark Returned
+            </button>
+          )}
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onMarkReturned(loan._id)}
+            className="btn btn-danger btn-sm"
+            onClick={() => onDelete(loan._id)}
           >
-            Mark Returned
+            Delete
           </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-danger btn-sm"
-          onClick={() => onDelete(loan._id)}
-        >
-          Delete
-        </button>
-      </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -97,6 +100,7 @@ LoanRow.propTypes = {
   }).isRequired,
   reservationLabel: PropTypes.string.isRequired,
   managerLabel: PropTypes.string,
+  canManage: PropTypes.bool,
   onMarkReturned: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
 };

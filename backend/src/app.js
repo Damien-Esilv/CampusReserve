@@ -1,4 +1,5 @@
 import express from "express";
+import authRouter from "./routes/auth.routes.js";
 import usersRouter from "./routes/users.routes.js";
 import resourcesRouter from "./routes/resources.routes.js";
 import reservationsRouter from "./routes/reservations.routes.js";
@@ -14,6 +15,7 @@ app.get("/api", (_req, res) => {
 });
 app.get("/health", (_req, res) => res.status(200).send("OK"));
 
+app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/resources", resourcesRouter);
 app.use("/api/reservations", reservationsRouter);

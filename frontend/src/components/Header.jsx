@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import useAuth from "../hooks/useAuth";
 
 function getInitialTheme() {
   const saved = localStorage.getItem("campusreserve-theme");
@@ -10,6 +11,8 @@ function getInitialTheme() {
 }
 
 export default function Header() {
+  const { user, logout, hasRole } = useAuth();
+  const navigate = useNavigate();
   const [theme, setTheme] = useState(getInitialTheme);
 
   useEffect(() => {
@@ -19,6 +22,11 @@ export default function Header() {
 
   function toggleTheme() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
   }
 
   return (
@@ -31,14 +39,37 @@ export default function Header() {
 
         <div className="app-header-controls">
           <nav className="app-nav" aria-label="Main navigation">
-            <NavLink to="/" end>
-              Home
-            </NavLink>
-            <NavLink to="/users">Users</NavLink>
-            <NavLink to="/resources">Resources</NavLink>
-            <NavLink to="/reservations">Reservations</NavLink>
-            <NavLink to="/loans">Loans</NavLink>
+            {user ? (
+              <>
+                <NavLink to="/" end>
+                  Home
+                </NavLink>
+                {hasRole("admin") && <NavLink to="/users">Users</NavLink>}
+                <NavLink to="/resources">Resources</NavLink>
+                <NavLink to="/reservations">Reservations</NavLink>
+                <NavLink to="/loans">Loans</NavLink>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login">Login</NavLink>
+                <NavLink to="/register">Register</NavLink>
+              </>
+            )}
           </nav>
+
+          {user && (
+            <div className="header-user">
+              <span className="header-user-name">{user.name}</span>
+              <span className="badge badge-neutral">{user.role}</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </div>
+          )}
 
           <button
             type="button"

@@ -2,9 +2,11 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
 import User from "../src/models/user.model.js";
+import { authHeader } from "./helpers/authHelper.js";
 
 const VALID_ID = "507f1f77bcf86cd799439021";
 const MISSING_ID = "507f1f77bcf86cd799439099";
+const AUTH = authHeader();
 
 vi.mock("../src/models/user.model.js", () => ({
   default: {
@@ -36,7 +38,7 @@ describe("Users API (/api/users) - SCRUM-53", () => {
       sort: vi.fn().mockResolvedValue(mockUsers)
     });
 
-    const res = await request(app).get("/api/users");
+    const res = await request(app).get("/api/users").set("Authorization", AUTH);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
     expect(res.body).toHaveLength(1);
@@ -57,14 +59,14 @@ describe("Users API (/api/users) - SCRUM-53", () => {
     const byRoleMock = vi.fn().mockReturnValue({ sort: sortMock });
     User.find.mockReturnValue({ byRole: byRoleMock });
 
-    const res = await request(app).get("/api/users?role=student");
+    const res = await request(app).get("/api/users?role=student").set("Authorization", AUTH);
     expect(res.status).toBe(200);
     expect(byRoleMock).toHaveBeenCalledWith("student");
     expect(res.body).toHaveLength(1);
   });
 
   it("GET /api/users returns 400 for an invalid role filter", async () => {
-    const res = await request(app).get("/api/users?role=unknown");
+    const res = await request(app).get("/api/users?role=unknown").set("Authorization", AUTH);
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
   });
@@ -79,7 +81,7 @@ describe("Users API (/api/users) - SCRUM-53", () => {
       status: "active"
     });
 
-    const res = await request(app).get(`/api/users/${VALID_ID}`);
+    const res = await request(app).get(`/api/users/${VALID_ID}`).set("Authorization", AUTH);
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty("_id", VALID_ID);
     expect(res.body).toHaveProperty("email", "damien@edu.devinci.fr");
@@ -88,13 +90,13 @@ describe("Users API (/api/users) - SCRUM-53", () => {
   it("GET /api/users/:id returns 404 when not found", async () => {
     User.findById.mockResolvedValue(null);
 
-    const res = await request(app).get(`/api/users/${MISSING_ID}`);
+    const res = await request(app).get(`/api/users/${MISSING_ID}`).set("Authorization", AUTH);
     expect(res.status).toBe(404);
     expect(res.body).toHaveProperty("error");
   });
 
   it("GET /api/users/:id returns 400 when id is invalid", async () => {
-    const res = await request(app).get("/api/users/not-an-object-id");
+    const res = await request(app).get("/api/users/not-an-object-id").set("Authorization", AUTH);
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
   });
@@ -111,6 +113,7 @@ describe("Users API (/api/users) - SCRUM-53", () => {
 
     const res = await request(app)
       .post("/api/users")
+      .set("Authorization", AUTH)
       .send({ name: "Alice Martin", email: "alice@edu.devinci.fr" });
 
     expect(res.status).toBe(201);
@@ -120,7 +123,10 @@ describe("Users API (/api/users) - SCRUM-53", () => {
   });
 
   it("POST /api/users returns 400 when name or email is missing", async () => {
-    const res = await request(app).post("/api/users").send({ name: "Alice" });
+    const res = await request(app)
+      .post("/api/users")
+      .set("Authorization", AUTH)
+      .send({ name: "Alice" });
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
   });
@@ -128,6 +134,7 @@ describe("Users API (/api/users) - SCRUM-53", () => {
   it("POST /api/users returns 400 when email is invalid", async () => {
     const res = await request(app)
       .post("/api/users")
+      .set("Authorization", AUTH)
       .send({ name: "Alice", email: "invalid-email" });
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
@@ -145,6 +152,7 @@ describe("Users API (/api/users) - SCRUM-53", () => {
 
     const res = await request(app)
       .put(`/api/users/${VALID_ID}`)
+      .set("Authorization", AUTH)
       .send({ role: "manager", status: "inactive" });
 
     expect(res.status).toBe(200);
@@ -157,7 +165,7 @@ describe("Users API (/api/users) - SCRUM-53", () => {
   it("DELETE /api/users/:id deletes a user", async () => {
     User.findByIdAndDelete.mockResolvedValue({ _id: VALID_ID });
 
-    const res = await request(app).delete(`/api/users/${VALID_ID}`);
+    const res = await request(app).delete(`/api/users/${VALID_ID}`).set("Authorization", AUTH);
     expect(res.status).toBe(204);
   });
 });

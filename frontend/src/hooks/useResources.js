@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { apiFetch } from "../utils/api";
 
 async function requestResource(path = "", options) {
-  const res = await fetch(`/api/resources${path}`, options);
+  const res = await apiFetch(`/api/resources${path}`, options);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body?.error || `HTTP ${res.status}`);

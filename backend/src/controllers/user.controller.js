@@ -1,5 +1,7 @@
+import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
+import { isValidPassword } from "../utils/authValidation.js";
 import {
   isNonEmptyString,
   isValidEmail,
@@ -68,7 +70,7 @@ export async function getUserById(req, res, next) {
 export async function createUser(req, res, next) {
   try {
     const body = req.body ?? {};
-    const { name, email, role, status } = body;
+    const { name, email, role, status, password } = body;
 
     if (!isNonEmptyString(name) || !isNonEmptyString(email)) {
       return res.status(400).json({
@@ -80,12 +82,24 @@ export async function createUser(req, res, next) {
       return res.status(400).json({ error: "Invalid user payload" });
     }
 
-    const newUser = await User.create({
+    if (password !== undefined && !isValidPassword(password)) {
+      return res.status(400).json({
+        error: "Password must be at least 6 characters long"
+      });
+    }
+
+    const userData = {
       name: name.trim(),
       email: email.trim().toLowerCase(),
       role: role !== undefined ? role.trim() : "student",
       status: status !== undefined ? status.trim() : "active"
-    });
+    };
+
+    if (password !== undefined) {
+      userData.passwordHash = await bcrypt.hash(password, 10);
+    }
+
+    const newUser = await User.create(userData);
 
     res.status(201).json(newUser);
   } catch (err) {
@@ -101,7 +115,7 @@ export async function updateUser(req, res, next) {
       return res.status(400).json({ error: "Invalid user ID" });
     }
 
-    const { name, email, role, status } = req.body ?? {};
+    const { name, email, role, status, password } = req.body ?? {};
 
     if (name !== undefined && !isNonEmptyString(name)) {
       return res.status(400).json({ error: "Invalid name" });
@@ -115,12 +129,20 @@ export async function updateUser(req, res, next) {
     if (status !== undefined && !isValidStatus(status)) {
       return res.status(400).json({ error: "Invalid status" });
     }
+    if (password !== undefined && password !== "" && !isValidPassword(password)) {
+      return res.status(400).json({
+        error: "Password must be at least 6 characters long"
+      });
+    }
 
     const updates = {};
     if (name !== undefined) updates.name = name.trim();
     if (email !== undefined) updates.email = email.trim().toLowerCase();
     if (role !== undefined) updates.role = role.trim();
     if (status !== undefined) updates.status = status.trim();
+    if (password !== undefined && password !== "") {
+      updates.passwordHash = await bcrypt.hash(password, 10);
+    }
 
     const updatedUser = await User.findByIdAndUpdate(id, updates, {
       returnDocument: "after",

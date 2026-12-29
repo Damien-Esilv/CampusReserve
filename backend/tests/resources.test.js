@@ -2,9 +2,11 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import app from "../src/app.js";
 import Resource from "../src/models/resource.model.js";
+import { authHeader } from "./helpers/authHelper.js";
 
 const VALID_ID = "507f1f77bcf86cd799439021";
 const MISSING_ID = "507f1f77bcf86cd799439099";
+const AUTH = authHeader();
 
 const validResource = {
   name: "Salle de test",
@@ -34,7 +36,7 @@ describe("Resources API (/api/resources)", () => {
       sort: vi.fn().mockResolvedValue(mockResources)
     });
 
-    const res = await request(app).get("/api/resources");
+    const res = await request(app).get("/api/resources").set("Authorization", AUTH);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(mockResources);
@@ -44,14 +46,14 @@ describe("Resources API (/api/resources)", () => {
     const mockResource = { _id: VALID_ID, ...validResource };
     Resource.findById.mockResolvedValue(mockResource);
 
-    const res = await request(app).get(`/api/resources/${VALID_ID}`);
+    const res = await request(app).get(`/api/resources/${VALID_ID}`).set("Authorization", AUTH);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual(mockResource);
   });
 
   it("GET /api/resources/:id renvoie 400 pour un identifiant invalide", async () => {
-    const res = await request(app).get("/api/resources/invalid-id");
+    const res = await request(app).get("/api/resources/invalid-id").set("Authorization", AUTH);
 
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
@@ -60,7 +62,10 @@ describe("Resources API (/api/resources)", () => {
   it("POST crée une ressource et renvoie 201", async () => {
     Resource.create.mockResolvedValue({ _id: VALID_ID, ...validResource });
 
-    const res = await request(app).post("/api/resources").send(validResource);
+    const res = await request(app)
+      .post("/api/resources")
+      .set("Authorization", AUTH)
+      .send(validResource);
 
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject(validResource);
@@ -87,6 +92,7 @@ describe("Resources API (/api/resources)", () => {
 
     const res = await request(app)
       .put(`/api/resources/${VALID_ID}`)
+      .set("Authorization", AUTH)
       .send({ ...updated, _id: "ignored-id" });
 
     expect(res.status).toBe(200);
@@ -96,7 +102,7 @@ describe("Resources API (/api/resources)", () => {
   it("DELETE supprime une ressource", async () => {
     Resource.findByIdAndDelete.mockResolvedValue({ _id: VALID_ID });
 
-    const res = await request(app).delete(`/api/resources/${VALID_ID}`);
+    const res = await request(app).delete(`/api/resources/${VALID_ID}`).set("Authorization", AUTH);
 
     expect(res.status).toBe(204);
     expect(res.text).toBe("");
@@ -108,7 +114,7 @@ describe("Resources API (/api/resources)", () => {
       Resource.findById.mockResolvedValue(null);
       Resource.findByIdAndDelete.mockResolvedValue(null);
 
-      const req = request(app)[method](`/api/resources/${MISSING_ID}`);
+      const req = request(app)[method](`/api/resources/${MISSING_ID}`).set("Authorization", AUTH);
       const res = method === "put" ? await req.send(validResource) : await req;
 
       expect(res.status).toBe(404);
@@ -120,7 +126,7 @@ describe("Resources API (/api/resources)", () => {
     ["post", "/api/resources"],
     ["put", `/api/resources/${VALID_ID}`]
   ])("%s refuse les champs manquants", async (method, url) => {
-    const res = await request(app)[method](url).send({});
+    const res = await request(app)[method](url).set("Authorization", AUTH).send({});
 
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty("error");
@@ -131,6 +137,7 @@ describe("Resources API (/api/resources)", () => {
     async (capacity) => {
       const res = await request(app)
         .post("/api/resources")
+        .set("Authorization", AUTH)
         .send({ ...validResource, capacity });
 
       expect(res.status).toBe(400);

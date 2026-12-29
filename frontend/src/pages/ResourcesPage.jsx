@@ -1,8 +1,11 @@
 import ResourceForm from "../components/ResourceForm";
 import ResourceRow from "../components/ResourceRow";
+import useAuth from "../hooks/useAuth";
 import useResources from "../hooks/useResources";
 
 export default function ResourcesPage() {
+  const { hasRole } = useAuth();
+  const canManage = hasRole("admin", "manager");
   const {
     resources,
     availableOnly,
@@ -22,7 +25,7 @@ export default function ResourcesPage() {
         <span className="page-count">{resources.length} total</span>
       </div>
 
-      <ResourceForm onCreate={createResource} />
+      {canManage && <ResourceForm onCreate={createResource} />}
 
       <div className="toolbar">
         <div className="toolbar-group">
@@ -57,6 +60,7 @@ export default function ResourcesPage() {
             <ResourceRow
               key={resource._id}
               resource={resource}
+              canManage={canManage}
               onToggle={toggleAvailability}
               onDelete={deleteResource}
             />

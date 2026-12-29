@@ -4,6 +4,10 @@ import { isValidStatus, isValidTimeWindow } from "../utils/reservationValidation
 
 const EDITABLE_FIELDS = ["userId", "resourceId", "startTime", "endTime", "status"];
 
+function isStaff(user) {
+  return user?.role === "admin" || user?.role === "manager";
+}
+
 // Returns an error message for the first invalid field that is present, otherwise null
 function findInvalidField(data) {
   for (const field of ["userId", "resourceId"]) {
@@ -32,7 +36,8 @@ export async function listReservations(req, res, next) {
       return res.status(400).json({ error: "Invalid status filter" });
     }
 
-    const query = Reservation.find();
+    const filter = isStaff(req.user) ? {} : { userId: req.user.id };
+    const query = Reservation.find(filter);
     if (status !== undefined) {
       query.byStatus(status);
     }
@@ -56,6 +61,10 @@ export async function getReservationById(req, res, next) {
       return res.status(404).json({ error: "Reservation not found" });
     }
 
+    if (!isStaff(req.user) && String(reservation.userId) !== String(req.user.id)) {
+      return res.status(403).json({ error: "Forbidden: you can only view your own reservations" });
+    }
+
     res.status(200).json(reservation);
   } catch (err) {
     next(err);
@@ -66,14 +75,21 @@ export async function getReservationById(req, res, next) {
 export async function createReservation(req, res, next) {
   try {
     const { userId, resourceId, startTime, endTime, status } = req.body ?? {};
+    const staff = isStaff(req.user);
+    const effectiveUserId = staff ? userId : req.user.id;
+    const effectiveStatus = staff ? status : "pending";
 
-    if (!userId || !resourceId || !startTime || !endTime) {
+    if (!effectiveUserId || !resourceId || !startTime || !endTime) {
       return res.status(400).json({
         error: "Missing required fields: userId, resourceId, startTime and endTime are required"
       });
     }
 
-    const invalid = findInvalidField({ userId, resourceId, status });
+    const invalid = findInvalidField({
+      userId: effectiveUserId,
+      resourceId,
+      status: effectiveStatus
+    });
     if (invalid) {
       return res.status(400).json({ error: invalid });
     }
@@ -84,7 +100,13 @@ export async function createReservation(req, res, next) {
       });
     }
 
-    const reservation = await Reservation.create({ userId, resourceId, startTime, endTime, status });
+    const reservation = await Reservation.create({
+      userId: effectiveUserId,
+      resourceId,
+      startTime,
+      endTime,
+      status: effectiveStatus
+    });
     res.status(201).json(reservation);
   } catch (err) {
     handleError(err, res, next);
@@ -110,7 +132,18 @@ export async function updateReservation(req, res, next) {
       return res.status(404).json({ error: "Reservation not found" });
     }
 
+    const staff = isStaff(req.user);
+    if (!staff) {
+      if (String(reservation.userId) !== String(req.user.id)) {
+        return res.status(403).json({ error: "Forbidden: you can only modify your own reservations" });
+      }
+      if (body.status === "confirmed") {
+        return res.status(403).json({ error: "Only managers or admins can confirm reservations" });
+      }
+    }
+
     for (const field of EDITABLE_FIELDS) {
+      if (!staff && field === "userId") continue;
       if (body[field] !== undefined) {
         reservation.set(field, body[field]);
       }
@@ -130,6 +163,18 @@ export async function deleteReservation(req, res, next) {
     const { id } = req.params;
     if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({ error: "Invalid reservation ID" });
+    }
+
+    if (!isStaff(req.user)) {
+      const reservation = await Reservation.findById(id);
+      if (!reservation) {
+        return res.status(404).json({ error: "Reservation not found" });
+      }
+      if (String(reservation.userId) !== String(req.user.id)) {
+        return res.status(403).json({ error: "Forbidden: you can only delete your own reservations" });
+      }
+      await Reservation.findByIdAndDelete(id);
+      return res.status(204).end();
     }
 
     const deleted = await Reservation.findByIdAndDelete(id);

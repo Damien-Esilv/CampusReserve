@@ -4,7 +4,9 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import app from "../../src/app.js";
 import Reservation from "../../src/models/reservation.model.js";
+import { authHeader } from "../helpers/authHelper.js";
 
+const AUTH = authHeader();
 const USER_ID = new mongoose.Types.ObjectId().toString();
 const RESOURCE_ID = new mongoose.Types.ObjectId().toString();
 const MISSING_ID = new mongoose.Types.ObjectId().toString();
@@ -17,7 +19,10 @@ const validReservation = {
 };
 
 const createReservation = (overrides = {}) =>
-  request(app).post("/api/reservations").send({ ...validReservation, ...overrides });
+  request(app)
+    .post("/api/reservations")
+    .set("Authorization", AUTH)
+    .send({ ...validReservation, ...overrides });
 
 let mongoServer;
 
@@ -47,7 +52,7 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
     expect(createRes.body).toHaveProperty("_id");
     expect(createRes.body.status).toBe("pending");
 
-    const listRes = await request(app).get("/api/reservations");
+    const listRes = await request(app).get("/api/reservations").set("Authorization", AUTH);
     expect(listRes.status).toBe(200);
     expect(listRes.body).toHaveLength(1);
     expect(listRes.body[0]._id).toBe(createRes.body._id);
@@ -57,7 +62,7 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
   it("retrieves a reservation by ID", async () => {
     const { body } = await createReservation();
 
-    const res = await request(app).get(`/api/reservations/${body._id}`);
+    const res = await request(app).get(`/api/reservations/${body._id}`).set("Authorization", AUTH);
     expect(res.status).toBe(200);
     expect(res.body.userId).toBe(USER_ID);
     expect(res.body.resourceId).toBe(RESOURCE_ID);
@@ -69,6 +74,7 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
 
     const res = await request(app)
       .put(`/api/reservations/${body._id}`)
+      .set("Authorization", AUTH)
       .send({ status: "confirmed", endTime: "2026-12-01T13:00:00.000Z" });
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("confirmed");
@@ -79,15 +85,18 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
   it("deletes a reservation", async () => {
     const { body } = await createReservation();
 
-    const res = await request(app).delete(`/api/reservations/${body._id}`);
+    const res = await request(app).delete(`/api/reservations/${body._id}`).set("Authorization", AUTH);
     expect(res.status).toBe(204);
 
-    const afterRes = await request(app).get(`/api/reservations/${body._id}`);
+    const afterRes = await request(app).get(`/api/reservations/${body._id}`).set("Authorization", AUTH);
     expect(afterRes.status).toBe(404);
   });
 
   it("returns 400 when required fields are missing or invalid", async () => {
-    const missing = await request(app).post("/api/reservations").send({ userId: USER_ID });
+    const missing = await request(app)
+      .post("/api/reservations")
+      .set("Authorization", AUTH)
+      .send({ userId: USER_ID });
     expect(missing.status).toBe(400);
 
     expect((await createReservation({ userId: 3 })).status).toBe(400);
@@ -104,6 +113,7 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
     const { body } = await createReservation();
     const res = await request(app)
       .put(`/api/reservations/${body._id}`)
+      .set("Authorization", AUTH)
       .send({ endTime: "2026-12-01T09:00:00.000Z" });
     expect(res.status).toBe(400);
 
@@ -113,10 +123,10 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
 
   it("returns 404 for an unknown ID and 400 for a malformed one", async () => {
     const url = `/api/reservations/${MISSING_ID}`;
-    expect((await request(app).get(url)).status).toBe(404);
-    expect((await request(app).put(url).send({ status: "confirmed" })).status).toBe(404);
-    expect((await request(app).delete(url)).status).toBe(404);
-    expect((await request(app).get("/api/reservations/abc")).status).toBe(400);
+    expect((await request(app).get(url).set("Authorization", AUTH)).status).toBe(404);
+    expect((await request(app).put(url).set("Authorization", AUTH).send({ status: "confirmed" })).status).toBe(404);
+    expect((await request(app).delete(url).set("Authorization", AUTH)).status).toBe(404);
+    expect((await request(app).get("/api/reservations/abc").set("Authorization", AUTH)).status).toBe(400);
   });
 
   it("applies the query helpers", async () => {
@@ -128,7 +138,7 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
       endTime: "2026-12-02T12:00:00.000Z"
     });
 
-    const filtered = await request(app).get("/api/reservations?status=confirmed");
+    const filtered = await request(app).get("/api/reservations?status=confirmed").set("Authorization", AUTH);
     expect(filtered.status).toBe(200);
     expect(filtered.body).toHaveLength(1);
     expect(filtered.body[0].status).toBe("confirmed");
@@ -136,7 +146,7 @@ describe("Reservations API (integration with in-memory MongoDB)", () => {
     const upcoming = await Reservation.find().upcoming(new Date("2026-11-30T00:00:00Z"));
     expect(upcoming).toHaveLength(2);
 
-    const badFilter = await request(app).get("/api/reservations?status=done");
+    const badFilter = await request(app).get("/api/reservations?status=done").set("Authorization", AUTH);
     expect(badFilter.status).toBe(400);
   });
 

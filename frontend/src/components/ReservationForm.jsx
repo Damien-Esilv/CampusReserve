@@ -14,7 +14,13 @@ function nextHour(hoursToAdd = 1) {
   return toLocalInputValue(date);
 }
 
-export default function ReservationForm({ users, resources, onCreate }) {
+export default function ReservationForm({
+  users,
+  resources,
+  currentUser,
+  canManage = true,
+  onCreate,
+}) {
   const [userId, setUserId] = useState("");
   const [resourceId, setResourceId] = useState("");
   const [startTime, setStartTime] = useState(() => nextHour(1));
@@ -39,7 +45,8 @@ export default function ReservationForm({ users, resources, onCreate }) {
     e.preventDefault();
     setFormError("");
 
-    if (!userId || !resourceId || !startTime || !endTime) {
+    const effectiveUserId = canManage ? userId : currentUser?._id;
+    if (!effectiveUserId || !resourceId || !startTime || !endTime) {
       setFormError("User, resource, start and end are required.");
       return;
     }
@@ -51,7 +58,7 @@ export default function ReservationForm({ users, resources, onCreate }) {
     try {
       setSubmitting(true);
       await onCreate({
-        userId,
+        userId: effectiveUserId,
         resourceId,
         startTime: new Date(startTime).toISOString(),
         endTime: new Date(endTime).toISOString(),
@@ -78,15 +85,17 @@ export default function ReservationForm({ users, resources, onCreate }) {
       )}
 
       <div className="form-grid">
-        <div className="field">
-          <span>User *</span>
-          <Select
-            value={userId}
-            onChange={setUserId}
-            options={userOptions}
-            ariaLabel="Select user"
-          />
-        </div>
+        {canManage && (
+          <div className="field">
+            <span>User *</span>
+            <Select
+              value={userId}
+              onChange={setUserId}
+              options={userOptions}
+              ariaLabel="Select user"
+            />
+          </div>
+        )}
 
         <div className="field">
           <span>Resource *</span>
@@ -141,5 +150,11 @@ ReservationForm.propTypes = {
       category: PropTypes.string,
     })
   ).isRequired,
+  currentUser: PropTypes.shape({
+    _id: PropTypes.string.isRequired,
+    name: PropTypes.string,
+    role: PropTypes.string,
+  }),
+  canManage: PropTypes.bool,
   onCreate: PropTypes.func.isRequired,
 };

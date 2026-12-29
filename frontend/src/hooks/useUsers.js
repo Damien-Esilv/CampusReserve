@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { apiFetch } from "../utils/api";
 
 async function fetchUsers() {
-  const res = await fetch("/api/users");
+  const res = await apiFetch("/api/users");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -27,12 +28,15 @@ export default function useUsers() {
   async function addUser(newUser) {
     try {
       setError("");
-      const res = await fetch("/api/users", {
+      const res = await apiFetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newUser),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || `HTTP ${res.status}`);
+      }
       const created = await res.json();
       setUsers((prev) => [...prev, created]);
     } catch (e) {
@@ -43,7 +47,7 @@ export default function useUsers() {
   async function deleteUser(id) {
     try {
       setError("");
-      const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+      const res = await apiFetch(`/api/users/${id}`, { method: "DELETE" });
       if (res.ok) {
         setUsers((prev) => prev.filter((u) => u._id !== id));
       }
@@ -56,7 +60,7 @@ export default function useUsers() {
     const nextStatus = currentStatus === "active" ? "inactive" : "active";
     try {
       setError("");
-      const res = await fetch(`/api/users/${id}`, {
+      const res = await apiFetch(`/api/users/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),

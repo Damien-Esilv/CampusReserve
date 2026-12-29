@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Loan from "../models/loan.model.js";
+import Reservation from "../models/reservation.model.js";
 import {
   isValidCondition,
   isValidDateValue,
@@ -8,20 +9,31 @@ import {
   isValidStatus
 } from "../utils/loanValidation.js";
 
+function isStaff(user) {
+  return user?.role === "admin" || user?.role === "manager";
+}
+
 // US-01 (SCRUM-37): List all equipment loans (optionally filtered by status)
 export async function listLoans(req, res, next) {
   try {
     const { status } = req.query ?? {};
 
+    let filter = {};
+    if (!isStaff(req.user)) {
+      const userReservations = await Reservation.find({ userId: req.user.id }).select("_id");
+      const reservationIds = userReservations.map((r) => r._id);
+      filter = { reservationId: { $in: reservationIds } };
+    }
+
     if (status !== undefined) {
       if (!isValidStatus(status)) {
         return res.status(400).json({ error: "Invalid status filter" });
       }
-      const filteredLoans = await Loan.find().byStatus(status).sort({ createdAt: -1 });
+      const filteredLoans = await Loan.find(filter).byStatus(status).sort({ createdAt: -1 });
       return res.status(200).json(filteredLoans);
     }
 
-    const loans = await Loan.find().sort({ createdAt: -1 });
+    const loans = await Loan.find(filter).sort({ createdAt: -1 });
     res.status(200).json(loans);
   } catch (err) {
     next(err);
@@ -39,6 +51,13 @@ export async function getLoanById(req, res, next) {
     const loan = await Loan.findById(id);
     if (!loan) {
       return res.status(404).json({ error: "Loan not found" });
+    }
+
+    if (!isStaff(req.user)) {
+      const reservation = await Reservation.findById(loan.reservationId).select("userId");
+      if (!reservation || String(reservation.userId) !== String(req.user.id)) {
+        return res.status(403).json({ error: "Forbidden: you can only view your own loans" });
+      }
     }
 
     res.status(200).json(loan);
@@ -73,7 +92,7 @@ export async function createLoan(req, res, next) {
 
     const newLoan = await Loan.create({
       reservationId,
-      managerId: managerId ?? null,
+      managerId: managerId !== undefined ? managerId : (req.user?.id ?? null),
       pickupTime,
       returnTime: returnTime ?? null,
       condition: condition || "intact",

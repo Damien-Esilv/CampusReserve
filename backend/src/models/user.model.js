@@ -25,9 +25,22 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["active", "inactive"],
       default: "active"
+    },
+    passwordHash: {
+      type: String,
+      select: false
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      transform(_doc, ret) {
+        delete ret.passwordHash;
+        delete ret.__v;
+        return ret;
+      }
+    }
+  }
 );
 
 // Mongoose middleware: normalize fields and validate email format before saving

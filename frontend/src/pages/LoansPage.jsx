@@ -1,3 +1,4 @@
+import useAuth from "../hooks/useAuth";
 import useLoans from "../hooks/useLoans";
 import LoanForm from "../components/LoanForm";
 import LoanRow from "../components/LoanRow";
@@ -11,6 +12,8 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 export default function LoansPage() {
+  const { user, hasRole } = useAuth();
+  const canManage = hasRole("admin", "manager");
   const {
     loans,
     reservations,
@@ -28,6 +31,10 @@ export default function LoansPage() {
 
   const userById = new Map(users.map((u) => [u._id, `${u.name} (${u.role})`]));
   const userNameById = new Map(users.map((u) => [u._id, u.name]));
+  if (user && !userById.has(user._id)) {
+    userById.set(user._id, `${user.name} (${user.role})`);
+    userNameById.set(user._id, user.name);
+  }
   const resourceNameById = new Map(resources.map((r) => [r._id, r.name]));
 
   const reservationLabelById = new Map(
@@ -46,12 +53,14 @@ export default function LoansPage() {
         <span className="page-count">{loans.length} total</span>
       </div>
 
-      <LoanForm
-        reservations={reservations}
-        users={users}
-        reservationLabelById={reservationLabelById}
-        onCreate={createLoan}
-      />
+      {canManage && (
+        <LoanForm
+          reservations={reservations}
+          users={users}
+          reservationLabelById={reservationLabelById}
+          onCreate={createLoan}
+        />
+      )}
 
       <div className="toolbar">
         <div className="toolbar-group">
@@ -96,6 +105,7 @@ export default function LoansPage() {
                   ? (userById.get(loan.managerId) ?? `#${loan.managerId.slice(-6)}`)
                   : ""
               }
+              canManage={canManage}
               onMarkReturned={markReturned}
               onDelete={deleteLoan}
             />
