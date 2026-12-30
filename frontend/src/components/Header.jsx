@@ -59,7 +59,6 @@ export default function Header() {
 
           {user && (
             <div className="header-user">
-              <span className="header-user-name">{user.name}</span>
               <span className="badge badge-neutral">{user.role}</span>
               <button
                 type="button"

@@ -553,12 +553,6 @@
   gap: 0.5rem;
 }
 
-.header-user-name {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
 .auth-page {
   display: flex;
   align-items: center;
